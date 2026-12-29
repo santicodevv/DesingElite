@@ -204,7 +204,10 @@ export default function AdminProducts() {
       {/* Tabla */}
       <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl overflow-hidden">
         {/* Header tabla */}
-        <div className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-5 py-3 border-b border-white/[0.05]">
+        <div className="grid grid-cols-[3rem_auto_1fr_auto_auto_auto] gap-4 px-5 py-3 border-b border-white/[0.05]">
+          <span className="text-white/25 text-xs uppercase tracking-wider">
+            ID
+          </span>
           <span className="text-white/25 text-xs uppercase tracking-wider">
             Img
           </span>
@@ -236,8 +239,13 @@ export default function AdminProducts() {
             {data.data.map((product) => (
               <div
                 key={product.id}
-                className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 items-center px-5 py-3.5 hover:bg-white/[0.02] transition-colors"
+                className="grid grid-cols-[3rem_auto_1fr_auto_auto_auto] gap-4 items-center px-5 py-3.5 hover:bg-white/[0.02] transition-colors"
               >
+                {/* ID */}
+                <span className="text-white/60 text-sm font-medium tabular-nums">
+                  {product.id}
+                </span>
+
                 {/* Imagen */}
                 <div className="w-10 h-10 rounded-lg overflow-hidden bg-white/[0.04] border border-white/[0.06] flex-shrink-0">
                   {product.image ? (

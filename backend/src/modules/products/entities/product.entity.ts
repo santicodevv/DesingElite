@@ -5,6 +5,8 @@ export enum ProductCategory {
   SCRIPTS = 'scripts',
   PLANS = 'plans',
   MODELS = 'models',
+  MOTORCYCLES = 'motorcycles',
+  CARS = 'cars',
 }
 
 @Entity('products')

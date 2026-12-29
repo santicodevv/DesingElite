@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { create } from 'zustand';
 import { translations, type Lang, LANGUAGES } from './translations';
 
 export { LANGUAGES };
@@ -6,22 +6,29 @@ export type { Lang };
 
 const STORAGE_KEY = 'desing_elite_lang';
 
-export function useLang() {
-  const [lang, setLangState] = useState<Lang>(() => {
+function readSavedLang(): Lang {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY) as Lang | null;
+    return saved && ['ES', 'EN', 'PT'].includes(saved) ? saved : 'ES';
+  } catch {
+    return 'ES';
+  }
+}
+
+// Estado compartido: al cambiar el idioma en el navbar se actualiza toda la página.
+const useLangStore = create<{ lang: Lang; setLang: (l: Lang) => void }>()((set) => ({
+  lang: readSavedLang(),
+  setLang: (lang) => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY) as Lang | null;
-      return saved && ['ES', 'EN', 'PT'].includes(saved) ? saved : 'ES';
+      localStorage.setItem(STORAGE_KEY, lang);
     } catch {
-      return 'ES';
+      // Sin almacenamiento disponible, el idioma dura solo esta visita.
     }
-  });
+    set({ lang });
+  },
+}));
 
-  const setLang = (l: Lang) => {
-    localStorage.setItem(STORAGE_KEY, l);
-    setLangState(l);
-  };
-
-  const t = translations[lang];
-
-  return { lang, setLang, t };
+export function useLang() {
+  const { lang, setLang } = useLangStore();
+  return { lang, setLang, t: translations[lang] };
 }

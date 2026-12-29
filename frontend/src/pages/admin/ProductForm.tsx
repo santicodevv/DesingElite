@@ -8,10 +8,12 @@ import { ArrowLeft, Plus, Trash2, Loader2, ImageIcon, Video } from 'lucide-react
 import api from '../../lib/axios';
 import toast from 'react-hot-toast';
 
+const PRODUCT_CATEGORIES = ['scripts', 'motorcycles', 'cars', 'models'] as const;
+
 const schema = z.object({
   name: z.string().min(1, 'El nombre es requerido'),
   price: z.coerce.number().min(0, 'El precio no puede ser negativo'),
-  category: z.enum(['scripts', 'models']).default('scripts'),
+  category: z.enum(PRODUCT_CATEGORIES).default('scripts'),
   description: z.string().optional(),
   short_description: z.string().optional(),
   image: z.string().url('URL inválida').optional().or(z.literal('')),
@@ -78,7 +80,7 @@ export default function AdminProductForm() {
       reset({
         name: product.name,
         price: product.price,
-        category: (product.category === 'scripts' || product.category === 'models') ? product.category : 'scripts',
+        category: PRODUCT_CATEGORIES.includes(product.category) ? product.category : 'scripts',
         description: product.description ?? '',
         short_description: product.short_description ?? '',
         image: product.image ?? '',
@@ -199,6 +201,8 @@ export default function AdminProductForm() {
               <InputField label="Categoría *" error={errors.category?.message}>
                 <select {...register('category')} className={inputClass}>
                   <option value="scripts">Scripts</option>
+                  <option value="motorcycles">Motos</option>
+                  <option value="cars">Carros</option>
                   <option value="models">Modelos</option>
                 </select>
               </InputField>

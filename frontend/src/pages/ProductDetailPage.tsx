@@ -3,9 +3,10 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
-import UserMenu from '../components/UserMenu';
-import { CartManager } from './ShopPage';
-import { useLang, LANGUAGES } from '../i18n/useLang';
+import Navbar from '../components/Navbar';
+import { CartManager } from '../lib/cart';
+import { categoryLabel } from '../lib/categories';
+import { useLang } from '../i18n/useLang';
 import {
   Package,
   ShoppingCart,
@@ -17,10 +18,8 @@ import {
   ShoppingBag,
   ArrowLeft,
   Check,
-  Menu,
   X,
   ZoomIn,
-  ChevronDown,
   Sparkles,
 } from 'lucide-react';
 
@@ -100,12 +99,10 @@ export default function ProductDetailPage() {
   const [activeMedia, setActiveMedia] = useState<'image' | 'video'>('image');
   const [selectedImage, setSelectedImage] = useState<string>('');
   const [addedToCart, setAddedToCart] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
-  const [langOpen, setLangOpen] = useState(false);
-  const { lang, setLang, t } = useLang();
+  const { t } = useLang();
 
   useEffect(() => {
     setCartCount(CartManager.count());
@@ -205,15 +202,6 @@ export default function ProductDetailPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [lightboxOpen, allMedia.length]);
 
-  const categoryLabel = (cat: string) => {
-    const labels: Record<string, string> = {
-      scripts: 'Script',
-      plans: 'Plan',
-      models: 'Modelo',
-    };
-    return labels[cat] || cat;
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
@@ -240,98 +228,13 @@ export default function ProductDetailPage() {
   const videoEmbedUrl = extractYoutubeEmbedUrl(product.video_url);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-white font-sans antialiased relative overflow-x-hidden">
+    <div className="min-h-screen bg-[#0a0a0f] text-white font-sans antialiased relative overflow-x-clip">
       {/* Background */}
       <div className="fixed inset-0 bg-[url('https://i.imgur.com/z4iuzOO.png')] bg-cover bg-center blur-[6px] scale-105 z-0" />
       <div className="fixed inset-0 bg-[rgba(5,5,10,0.75)] z-0" />
 
       {/* ═══ HEADER ═══ */}
-      <header className="relative z-50 px-5 md:px-[5%] py-[28px]">
-        <div className="max-w-[1400px] mx-auto flex justify-between items-center w-full">
-
-          {/* Logo */}
-          <div className="flex items-center gap-[15px] lg:w-[260px]">
-            <Link to="/">
-              <img
-                src="/logo.png"
-                alt="Diseño Elite"
-                className="h-[50px] w-auto object-contain transition-all duration-300 hover:scale-[1.06] hover:drop-shadow-[0_0_18px_rgba(0,234,0,0.35)]"
-              />
-            </Link>
-          </div>
-
-          {/* Capsule Nav */}
-          <nav className="hidden lg:flex flex-1 justify-center">
-            <ul className="flex list-none gap-[6px] items-center m-0 py-2 px-3 bg-[rgba(10,12,10,0.75)] border border-[rgba(255,255,255,0.08)] rounded-full shadow-[0_4px_30px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl">
-              <li><Link to="/" className="font-['Inter'] font-semibold text-[0.82rem] uppercase tracking-[1.5px] no-underline transition-all duration-200 text-[rgba(255,255,255,0.65)] hover:text-white px-5 py-2.5 rounded-full hover:bg-[rgba(255,255,255,0.07)] block">{t.nav_home}</Link></li>
-              <li><Link to="/shop" className="font-['Inter'] font-semibold text-[0.82rem] uppercase tracking-[1.5px] no-underline transition-all duration-200 text-white relative after:content-[''] after:absolute after:bottom-[2px] after:left-5 after:right-5 after:h-[2px] after:bg-[#00ea00] after:rounded-[2px] px-5 py-2.5 rounded-full block">{t.nav_products}</Link></li>
-              <li><a href={import.meta.env.VITE_DISCORD_LINK || "https://discord.gg/NQ79pWHJmP"} target="_blank" rel="noreferrer" className="font-['Inter'] font-semibold text-[0.82rem] uppercase tracking-[1.5px] no-underline transition-all duration-200 text-[rgba(255,255,255,0.65)] hover:text-white px-5 py-2.5 rounded-full hover:bg-[rgba(255,255,255,0.07)] block">{t.nav_contact}</a></li>
-              <li className="ml-1"><a href={`${API}/auth/discord`} className="font-['Inter'] font-bold text-[0.8rem] uppercase tracking-[1px] no-underline transition-all duration-200 text-[#00ea00] border border-[rgba(0,234,0,0.3)] px-5 py-2.5 rounded-full hover:bg-[#00ea00] hover:text-[#0b0c10] hover:shadow-[0_0_16px_rgba(0,234,0,0.35)] hover:border-[#00ea00] block">{t.nav_discord}</a></li>
-            </ul>
-          </nav>
-
-          {/* Right: Actions */}
-          <div className="flex items-center justify-end gap-[22px] lg:w-[260px]">
-            {/* Language Switcher */}
-            <div className="relative z-50">
-              <button
-                onClick={() => setLangOpen(!langOpen)}
-                className="flex items-center gap-1.5 bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.1)] hover:border-[rgba(0,234,0,0.3)] hover:bg-[rgba(0,234,0,0.04)] text-white py-2 px-3 rounded-full cursor-pointer font-['Inter'] font-semibold text-xs transition-all duration-300"
-              >
-                <img src={LANGUAGES.find((l) => l.code === lang)?.flagUrl} alt="flag" className="w-4 h-3 object-cover rounded-[2px]" />
-                <span>{lang}</span>
-                <ChevronDown size={12} className={`transition-transform duration-300 ${langOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {langOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setLangOpen(false)} />
-                  <div className="absolute right-0 mt-2 w-[120px] bg-[#0b0c10] border border-[rgba(255,255,255,0.08)] rounded-xl py-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.8)] z-50">
-                    {LANGUAGES.map((l) => (
-                      <button
-                        key={l.code}
-                        onClick={() => { setLang(l.code); setLangOpen(false); }}
-                        className={`w-full text-left px-4 py-2 text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer border-none bg-transparent ${lang === l.code ? 'text-[#00ea00] bg-[rgba(0,234,0,0.05)]' : 'text-[rgba(255,255,255,0.7)] hover:text-white hover:bg-[rgba(255,255,255,0.05)]'}`}
-                      >
-                        <img src={l.flagUrl} alt="flag" className="w-4 h-3 object-cover rounded-[2px]" />
-                        <span>{l.code}</span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {isLogged ? (
-              <UserMenu />
-            ) : (
-              <a
-                href={`${API}/auth/discord`}
-                className="hidden md:flex bg-[rgba(0,234,0,0.08)] border border-[#00ea00] text-[#00ea00] py-2.5 px-[20px] rounded-full cursor-pointer font-['Inter'] font-bold text-[0.85rem] items-center gap-2 transition-all duration-300 hover:bg-[#00ea00] hover:text-[#0b0c10] hover:shadow-[0_0_20px_rgba(0,234,0,0.4)] no-underline"
-              >
-                <DiscordIcon size={16} /> {t.nav_login}
-              </a>
-            )}
-
-            <button
-              onClick={() => setMobileNavOpen(!mobileNavOpen)}
-              className="lg:hidden text-white text-xl bg-transparent border-none cursor-pointer hover:text-[#00ea00]"
-            >
-              {mobileNavOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile nav */}
-        {mobileNavOpen && (
-          <div className="lg:hidden absolute top-[100%] left-0 w-full bg-[#0b0c10] border-b border-[rgba(255,255,255,0.08)] p-5 z-50 shadow-[0_10px_30px_rgba(0,0,0,0.8)]">
-            <ul className="list-none flex flex-col gap-4 m-0 p-0 text-center">
-              <li><Link to="/" onClick={() => setMobileNavOpen(false)} className="text-[rgba(255,255,255,0.9)] font-bold text-lg uppercase tracking-[1px] no-underline hover:text-[#00ea00]">{t.nav_home}</Link></li>
-              <li><Link to="/shop" onClick={() => setMobileNavOpen(false)} className="text-[#00ea00] font-bold text-lg uppercase tracking-[1px] no-underline">{t.nav_products}</Link></li>
-              <li><a href={import.meta.env.VITE_DISCORD_LINK || "https://discord.gg/NQ79pWHJmP"} onClick={() => setMobileNavOpen(false)} className="text-[rgba(255,255,255,0.9)] font-bold text-lg uppercase tracking-[1px] no-underline hover:text-[#00ea00]">{t.nav_contact}</a></li>
-            </ul>
-          </div>
-        )}
-      </header>
+      <Navbar />
 
       {/* Main product layout */}
       <div className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16 grid lg:grid-cols-[1fr_480px] gap-12 items-start">
@@ -450,7 +353,7 @@ export default function ProductDetailPage() {
           {/* Tags */}
           <div className="flex flex-wrap gap-2">
             <span className="px-3 py-1.5 text-[0.7rem] font-bold tracking-wider uppercase rounded-full bg-[rgba(0,234,0,0.1)] border border-[rgba(0,234,0,0.3)] text-[#00ea00]">
-              {categoryLabel(product.category)}
+              {categoryLabel(product.category, t)}
             </span>
             <span className="px-3 py-1.5 text-[0.7rem] font-bold tracking-wider uppercase rounded-full bg-white/5 border border-white/20 text-gray-300">
               {t.prod_instant_delivery}

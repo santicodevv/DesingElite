@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
-import { CartManager } from './ShopPage';
+import { CartManager } from '../lib/cart';
 import {
   CheckCircle,
   XCircle,
