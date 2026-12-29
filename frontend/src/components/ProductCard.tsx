@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { Plus, ShoppingCart } from 'lucide-react';
 import { useLang } from '../i18n/useLang';
 import { useAuthStore } from '../store/authStore';
-import { CartManager } from '../lib/cart';
+import { CartManager, kindOf } from '../lib/cart';
 import { categoryLabel } from '../lib/categories';
 import api from '../lib/axios';
 
@@ -47,12 +47,12 @@ export default function ProductCard({ product, detailed = false }: { product: St
   };
 
   const addToCart = () => {
-    if (CartManager.get().some((item) => item.id === product.id)) {
-      toast.error(`${product.name} ${t.cart_already}`);
-      return;
-    }
-    CartManager.add({ id: product.id, name: product.name, price, image: product.image || '' });
-    toast.success(`${product.name} ${t.home_added}`);
+    const result = CartManager.add({
+      kind: kindOf(product), id: product.id, name: product.name, price, image: product.image || '',
+    });
+    if (result === 'duplicate') toast.error(`${product.name} ${t.cart_already}`);
+    else if (result === 'plan-limit') toast.error(t.cart_one_plan);
+    else toast.success(`${product.name} ${t.home_added}`);
   };
 
   const picture = (

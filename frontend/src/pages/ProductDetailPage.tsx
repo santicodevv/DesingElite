@@ -149,12 +149,17 @@ export default function ProductDetailPage() {
       return;
     }
 
-    CartManager.add({
+    const result = CartManager.add({
+      kind: 'product',
       id: product.id,
       name: product.name,
       price: Number(product.price),
       image: product.image,
     });
+    if (result === 'duplicate') {
+      toast.error(`${product.name} ${t.cart_already}`);
+      return;
+    }
     setAddedToCart(true);
     toast.success(`${product.name} agregado al carrito`);
     setTimeout(() => setAddedToCart(false), 2000);

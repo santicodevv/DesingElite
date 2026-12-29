@@ -4,7 +4,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
 import Navbar from '../components/Navbar';
-import { CartManager } from '../lib/cart';
+import { CartManager, cartKey, hasTooManyPlans, toOrderPayload, type CartItem } from '../lib/cart';
 import { useLang } from '../i18n/useLang';
 import {
   ShoppingCart,
@@ -44,13 +44,6 @@ function YoutubeIcon({ size = 16 }: { size?: number }) {
 /* ══════════════════════════════════════════════════
    TYPES
    ══════════════════════════════════════════════════ */
-interface CartItem {
-  id: number;
-  name: string;
-  price: number;
-  image?: string;
-}
-
 interface CouponResponse {
   valid: boolean;
   code: string;
@@ -80,7 +73,7 @@ export default function CartPage() {
   const [discountType, setDiscountType] = useState<'percentage' | 'fixed'>('percentage');
   const [paymentMethod, setPaymentMethod] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [removingId, setRemovingId] = useState<number | null>(null);
+  const [removingKey, setRemovingKey] = useState<string | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutSuccess] = useState<{ transactionId: string; message: string } | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -96,15 +89,7 @@ export default function CartPage() {
     try {
       const res = await axios.get(`${API}/products`);
       const products = res.data.data || res.data || [];
-      const updatedItems: CartItem[] = cartItems
-        .map((cartItem) => {
-          const product = products.find((p: any) => p.id === cartItem.id);
-          if (product) return { id: product.id, name: product.name, price: Number(product.price), image: product.image };
-          return null;
-        })
-        .filter(Boolean) as CartItem[];
-      if (updatedItems.length > 0) localStorage.setItem('welin_cart', JSON.stringify(updatedItems));
-      setItems(updatedItems);
+      setItems(CartManager.sync(products));
     } catch {
       setItems(cartItems);
     } finally {
@@ -133,15 +118,14 @@ export default function CartPage() {
   const total = subtotalAfterDiscount + paypalFee;
 
   /* Handlers */
-  const handleRemoveItem = (id: number) => {
-    const item = items.find((i) => i.id === id);
-    setRemovingId(id);
+  const handleRemoveItem = (item: CartItem) => {
+    setRemovingKey(cartKey(item));
     setTimeout(() => {
-      CartManager.remove(id);
+      CartManager.remove(item);
       setItems(CartManager.get());
-      setRemovingId(null);
+      setRemovingKey(null);
       resetCoupon();
-      if (item) toast.success(`${item.name} eliminado del carrito`);
+      toast.success(`${item.name} eliminado del carrito`);
     }, 300);
   };
 
@@ -196,7 +180,8 @@ export default function CartPage() {
     if (couponStatus !== 'idle') { resetCoupon(); setCouponCode(value); }
   };
 
-  const canCheckout = items.length > 0 && paymentMethod !== '' && termsAccepted && isLogged;
+  const tooManyPlans = hasTooManyPlans(items);
+  const canCheckout = items.length > 0 && !tooManyPlans && paymentMethod !== '' && termsAccepted && isLogged;
 
   const handleCheckout = async () => {
     if (!canCheckout) return;
@@ -206,7 +191,7 @@ export default function CartPage() {
       const res = await axios.post(
         `${API}/payments/create-order`,
         {
-          items: items.map((item) => ({ product_id: item.id, name: item.name, price: item.price, quantity: 1 })),
+          ...toOrderPayload(items),
           coupon_code: couponStatus === 'valid' ? couponCode : undefined,
         },
         { headers: { Authorization: `Bearer ${token}` } },
@@ -294,10 +279,10 @@ export default function CartPage() {
             <div className="flex flex-col gap-3">
               {items.map((item) => (
                 <div
-                  key={item.id}
+                  key={cartKey(item)}
                   className={`relative flex items-center gap-5 bg-[rgba(255,255,255,0.02)] border border-[rgba(255,255,255,0.06)] rounded-2xl p-4 backdrop-blur-sm
                     hover:border-[rgba(0,234,0,0.2)] hover:bg-[rgba(0,234,0,0.02)] transition-all duration-300 group overflow-hidden
-                    ${removingId === item.id ? 'translate-x-8 opacity-0' : ''}`}
+                    ${removingKey === cartKey(item) ? 'translate-x-8 opacity-0' : ''}`}
                   style={{ transition: 'transform 0.3s ease, opacity 0.3s ease, border-color 0.25s, background 0.25s' }}
                 >
                   {/* Left accent bar */}
@@ -315,7 +300,7 @@ export default function CartPage() {
                   {/* Info */}
                   <div className="flex-1 min-w-0 flex flex-col gap-1">
                     <span className="text-[0.68rem] font-bold uppercase tracking-[2px] text-[#555]">
-                      {Number(item.price) === 0 ? 'Gratis' : 'Producto'}
+                      {Number(item.price) === 0 ? 'Gratis' : item.kind === 'plan' ? 'Plan' : 'Producto'}
                     </span>
                     <h3 className="text-sm font-bold text-white truncate">{item.name}</h3>
                     <span
@@ -327,7 +312,7 @@ export default function CartPage() {
 
                   {/* Remove */}
                   <button
-                    onClick={() => handleRemoveItem(item.id)}
+                    onClick={() => handleRemoveItem(item)}
                     title="Eliminar"
                     className="w-9 h-9 flex-shrink-0 rounded-xl bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.06)] text-[#555] flex items-center justify-center cursor-pointer hover:bg-[rgba(255,80,80,0.1)] hover:border-[rgba(255,80,80,0.25)] hover:text-[rgba(255,100,100,0.8)] transition-all duration-200"
                   >
@@ -517,6 +502,12 @@ export default function CartPage() {
             )}
 
             {/* Checkout error */}
+            {tooManyPlans && (
+              <div role="alert" className="bg-[rgba(255,200,50,0.05)] border border-[rgba(255,200,50,0.2)] rounded-xl p-3 text-xs text-[rgba(255,200,50,0.9)]">
+                {t.cart_one_plan}
+              </div>
+            )}
+
             {checkoutError && (
               <div className="bg-[rgba(255,80,80,0.06)] border border-[rgba(255,80,80,0.2)] rounded-xl p-3 flex items-start gap-2">
                 <XCircle size={15} className="text-[rgba(255,100,100,0.8)] flex-shrink-0 mt-0.5" />
