@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException, InternalServerErrorException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import {
   CheckoutPaymentIntent,
   OrderRequest,
@@ -10,9 +10,11 @@ import {
   Order,
 } from '@paypal/paypal-server-sdk';
 import { PayPalConfig } from './paypal.config';
-import { CreateOrderDto } from './dto/create-order.dto';
+import { CartItemDto, CreateOrderDto, PlanItemDto } from './dto/create-order.dto';
 import { PayPalWebhookEventDto } from './dto/webhook.dto';
 import { Purchase, PurchaseType, PaymentStatus } from '../purchases/entities/purchase.entity';
+import { Product } from '../products/entities/product.entity';
+import { Plan } from '../plans/entities/plan.entity';
 import { LicensesService } from '../licenses/licenses.service';
 import { CouponsService } from '../coupons/coupons.service';
 import { PlansService } from '../plans/plans.service';
@@ -43,37 +45,73 @@ export class PaymentsService {
     private notificationsService: NotificationsService,
     private configService: ConfigService,
     @InjectRepository(Purchase) private purchaseRepo: Repository<Purchase>,
+    @InjectRepository(Product) private productRepo: Repository<Product>,
+    @InjectRepository(Plan) private planRepo: Repository<Plan>,
   ) {}
+
+  /** Reemplaza nombre y precio del cliente por los de la base de datos. */
+  private async resolveItems(items: CartItemDto[] = []): Promise<OrderMetadata['items']> {
+    if (!items.length) return [];
+
+    const ids = [...new Set(items.map((item) => Number(item.product_id)))];
+    const products = await this.productRepo.find({ where: { id: In(ids), visible: true } });
+    // products.id es bigint: Postgres lo devuelve como string
+    const productsById = new Map(products.map((product) => [Number(product.id), product]));
+
+    return items.map((item) => {
+      const productId = Number(item.product_id);
+      const product = productsById.get(productId);
+      if (!product) {
+        throw new BadRequestException(`El producto ${productId} no existe o ya no está disponible`);
+      }
+      const price = Number(product.price);
+      if (!(price > 0)) {
+        throw new BadRequestException(`"${product.name}" es gratuito: obténlo desde la tienda, sin pasar por el pago`);
+      }
+      return { product_id: productId, name: product.name, price, quantity: item.quantity };
+    });
+  }
+
+  private async resolvePlan(planItem?: PlanItemDto): Promise<OrderMetadata['plan']> {
+    if (!planItem) return undefined;
+
+    const planId = Number(planItem.plan_id);
+    const plan = await this.planRepo.findOne({ where: { id: planId, is_active: true } });
+    if (!plan) {
+      throw new BadRequestException(`El plan ${planId} no existe o ya no está disponible`);
+    }
+    return { plan_id: planId, name: plan.name, price: Number(plan.price) };
+  }
 
   async createOrder(user: User, dto: CreateOrderDto): Promise<{ order_id: string; status: string; approval_url: string }> {
     if (!dto.items?.length && !dto.plan) {
       throw new BadRequestException('Must provide items or a plan to purchase');
     }
 
+    const items = await this.resolveItems(dto.items);
+    const plan = await this.resolvePlan(dto.plan);
+
     let originalTotal = 0;
     let discountAmount = 0;
     const itemsForPayPal: any[] = [];
 
     // Calculate products total
-    if (dto.items?.length) {
-      for (const item of dto.items) {
-        const itemTotal = item.price * item.quantity;
-        originalTotal += itemTotal;
-        itemsForPayPal.push({
-          name: item.name,
-          quantity: String(item.quantity),
-          unitAmount: { currencyCode: 'USD', value: item.price.toFixed(2) },
-        });
-      }
+    for (const item of items) {
+      originalTotal += item.price * item.quantity;
+      itemsForPayPal.push({
+        name: item.name,
+        quantity: String(item.quantity),
+        unitAmount: { currencyCode: 'USD', value: item.price.toFixed(2) },
+      });
     }
 
     // Calculate plan total
-    if (dto.plan) {
-      originalTotal += dto.plan.price;
+    if (plan) {
+      originalTotal += plan.price;
       itemsForPayPal.push({
-        name: dto.plan.name,
+        name: plan.name,
         quantity: '1',
-        unitAmount: { currencyCode: 'USD', value: dto.plan.price.toFixed(2) },
+        unitAmount: { currencyCode: 'USD', value: plan.price.toFixed(2) },
       });
     }
 
@@ -137,8 +175,8 @@ export class PaymentsService {
       // Store metadata for capture
       this.orderMetadataCache.set(orderId, {
         user_id: user.id,
-        items: dto.items || [],
-        plan: dto.plan,
+        items,
+        plan,
         coupon_code: dto.coupon_code,
         discount_amount: discountAmount,
         paypal_fee: paypalFee,

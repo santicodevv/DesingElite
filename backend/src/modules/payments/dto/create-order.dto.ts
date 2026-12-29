@@ -1,40 +1,44 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsNumber, IsOptional, IsString, ValidateNested, Min, ArrayMinSize } from 'class-validator';
+import { IsArray, IsInt, IsNumber, IsOptional, IsString, ValidateNested, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CartItemDto {
   @ApiProperty({ description: 'Product ID' })
-  @IsNumber()
+  @IsInt()
+  @Min(1)
   product_id: number;
 
-  @ApiProperty({ description: 'Product name' })
+  @ApiProperty({ description: 'Ignorado: el servidor usa el valor de la base de datos', required: false, deprecated: true })
+  @IsOptional()
   @IsString()
-  name: string;
+  name?: string;
 
-  @ApiProperty({ description: 'Unit price', minimum: 0.01 })
+  @ApiProperty({ description: 'Ignorado: el servidor usa el valor de la base de datos', required: false, deprecated: true })
+  @IsOptional()
   @IsNumber()
-  @Min(0.01)
-  price: number;
+  price?: number;
 
   @ApiProperty({ description: 'Quantity', minimum: 1, default: 1 })
-  @IsNumber()
+  @IsInt()
   @Min(1)
   quantity: number;
 }
 
 export class PlanItemDto {
   @ApiProperty({ description: 'Plan ID' })
-  @IsNumber()
+  @IsInt()
+  @Min(1)
   plan_id: number;
 
-  @ApiProperty({ description: 'Plan name' })
+  @ApiProperty({ description: 'Ignorado: el servidor usa el valor de la base de datos', required: false, deprecated: true })
+  @IsOptional()
   @IsString()
-  name: string;
+  name?: string;
 
-  @ApiProperty({ description: 'Plan price', minimum: 0.01 })
+  @ApiProperty({ description: 'Ignorado: el servidor usa el valor de la base de datos', required: false, deprecated: true })
+  @IsOptional()
   @IsNumber()
-  @Min(0.01)
-  price: number;
+  price?: number;
 }
 
 export class CreateOrderDto {
