@@ -30,11 +30,11 @@ beforeEach(() => {
         sent.push(body);
         return { result: { id: 'ORDER', status: 'CREATED', links: [{ rel: 'approve', href: 'https://paypal.test' }] } };
       },
-      // OJO: captureOrder lee `response.body` como objeto, pero en el SDK real `body` es texto
-      // y el objeto está en `result`. Este doble no cubre ese fallo.
-      captureOrder: async () => ({
-        body: { status: 'COMPLETED', purchaseUnits: [{ payments: { captures: [{ id: 'CAP' }] } }] },
-      }),
+      // Como el SDK real: `body` es texto y el objeto está en `result`
+      captureOrder: async () => {
+        const result = { status: 'COMPLETED', purchaseUnits: [{ payments: { captures: [{ id: 'CAP' }] } }] };
+        return { result, body: JSON.stringify(result) };
+      },
     },
   };
   const productRepo = {

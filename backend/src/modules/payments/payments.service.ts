@@ -207,7 +207,7 @@ export class PaymentsService {
 
     try {
       const response = await this.paypalConfig.orders.captureOrder({ id: orderId });
-      const order = response.body as Order;
+      const order = response.result as Order;
 
       if (order.status !== 'COMPLETED') {
         throw new BadRequestException('Payment was not completed');
