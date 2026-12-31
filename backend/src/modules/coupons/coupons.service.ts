@@ -1,7 +1,9 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Coupon, CouponStatus, DiscountType, CouponAppliesTo } from './entities/coupon.entity';
+import { Product, ProductCategory } from '../products/entities/product.entity';
+import { Plan } from '../plans/entities/plan.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { IsString, IsEnum, IsNumber, IsOptional, IsArray, IsDateString, IsPositive, MinLength, MaxLength, Min } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
@@ -14,6 +16,7 @@ export class CreateCouponDto {
   @ApiProperty({ enum: CouponAppliesTo, required: false }) @IsOptional() @IsEnum(CouponAppliesTo) applies_to?: CouponAppliesTo;
   @ApiProperty({ required: false }) @IsOptional() @IsArray() product_ids?: number[];
   @ApiProperty({ required: false }) @IsOptional() @IsArray() plan_ids?: number[];
+  @ApiProperty({ required: false }) @IsOptional() @IsArray() @IsEnum(ProductCategory, { each: true }) categories?: ProductCategory[];
   @ApiProperty() @IsDateString() start_date: string;
   @ApiProperty() @IsDateString() end_date: string;
   @ApiProperty({ required: false }) @IsOptional() @IsNumber() max_uses?: number;
@@ -21,6 +24,14 @@ export class CreateCouponDto {
 }
 
 import { CouponUsage } from './entities/coupon-usage.entity';
+
+/** Una línea del carrito, con el importe ya calculado con precios de la base de datos. */
+export interface CouponLine {
+  kind: 'product' | 'plan';
+  id: number;
+  category?: string;
+  amount: number;
+}
 
 interface RecordUsageOptions {
   username?: string;
@@ -33,6 +44,8 @@ export class CouponsService {
   constructor(
     @InjectRepository(Coupon) private repo: Repository<Coupon>,
     @InjectRepository(CouponUsage) private usageRepo: Repository<CouponUsage>,
+    @InjectRepository(Product) private productRepo: Repository<Product>,
+    @InjectRepository(Plan) private planRepo: Repository<Plan>,
     private notificationsService: NotificationsService,
   ) {}
 
@@ -69,6 +82,43 @@ export class CouponsService {
   calculateDiscount(coupon: Coupon, price: number): number {
     if (coupon.discount_type === DiscountType.PERCENTAGE) return (price * Number(coupon.discount_value)) / 100;
     return Math.min(Number(coupon.discount_value), price);
+  }
+
+  /** Importe del carrito al que se aplica el cupón. Una lista vacía significa "todos los de ese tipo". */
+  eligibleSubtotal(coupon: Coupon, lines: CouponLine[]): number {
+    const inList = (list: unknown[] | null | undefined, value: unknown) =>
+      !list?.length || list.some((entry) => String(entry) === String(value));
+
+    return lines
+      .filter((line) => {
+        switch (coupon.applies_to) {
+          case CouponAppliesTo.PRODUCTS: return line.kind === 'product' && inList(coupon.product_ids, line.id);
+          case CouponAppliesTo.PLANS: return line.kind === 'plan' && inList(coupon.plan_ids, line.id);
+          case CouponAppliesTo.CATEGORIES: return line.kind === 'product' && inList(coupon.categories, line.category);
+          default: return true;
+        }
+      })
+      .reduce((sum, line) => sum + line.amount, 0);
+  }
+
+  /** Valida el cupón para estas líneas y calcula el descuento. */
+  async quote(code: string, lines: CouponLine[]) {
+    const subtotal = lines.reduce((sum, line) => sum + line.amount, 0);
+    const coupon = await this.validate(code, subtotal);
+    const eligible = this.eligibleSubtotal(coupon, lines);
+    if (eligible <= 0) throw new BadRequestException('Este cupón no se aplica a los productos de tu carrito');
+    return { coupon, subtotal, discount: this.calculateDiscount(coupon, eligible) };
+  }
+
+  async linesFor(productIds: number[], planIds: number[]): Promise<CouponLine[]> {
+    const [products, plans] = await Promise.all([
+      productIds.length ? this.productRepo.find({ where: { id: In(productIds), visible: true } }) : [],
+      planIds.length ? this.planRepo.find({ where: { id: In(planIds), is_active: true } }) : [],
+    ]);
+    return [
+      ...products.map((p): CouponLine => ({ kind: 'product', id: Number(p.id), category: p.category, amount: Number(p.price) })),
+      ...plans.map((p): CouponLine => ({ kind: 'plan', id: Number(p.id), amount: Number(p.price) })),
+    ];
   }
 
   async recordUsage(code: string, userId: number, purchaseId: number, discountApplied: number = 0, options?: RecordUsageOptions): Promise<void> {

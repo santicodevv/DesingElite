@@ -1,11 +1,16 @@
-import { Controller, Get, Patch, Body, Post, Query, UseGuards, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Patch, Body, Post, Query, UseGuards, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { SettingsService } from './settings.service';
 import { UpdateWebhooksDto, WebhooksConfig } from './dto/update-webhooks.dto';
+import { SiteSettings, UpdateSiteSettingsDto } from './dto/site-settings.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '../users/entities/user.entity';
+
+const MAX_MUSIC_BYTES = 15 * 1024 * 1024;
+const MUSIC_TYPES = /^(audio\/[\w.+-]+|video\/(mp4|webm|ogg))$/i;
 
 @ApiTags('Admin Settings')
 @Controller('admin/settings')
@@ -25,6 +30,21 @@ export class SettingsController {
   @ApiOperation({ summary: 'Update Discord webhooks configuration' })
   async updateWebhooks(@Body() dto: UpdateWebhooksDto): Promise<WebhooksConfig> {
     return this.settingsService.updateWebhooks(dto);
+  }
+
+  @Patch('site')
+  @ApiOperation({ summary: 'Actualizar patrocinadores, promociones, video o enlace de música' })
+  async updateSite(@Body() dto: UpdateSiteSettingsDto): Promise<SiteSettings> {
+    return this.settingsService.updateSite(dto);
+  }
+
+  @Post('music-file')
+  @ApiOperation({ summary: 'Subir la música de inicio (máx. 15 MB)' })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_MUSIC_BYTES, files: 1 } }))
+  async uploadMusic(@UploadedFile() file?: { originalname: string; mimetype: string; buffer: Buffer }): Promise<SiteSettings> {
+    if (!file) throw new BadRequestException('Falta el archivo');
+    if (!MUSIC_TYPES.test(file.mimetype)) throw new BadRequestException('El archivo debe ser audio o video (MP3, MP4, WAV, OGG)');
+    return this.settingsService.saveMusicFile(file);
   }
 
   @Post('webhooks/test')

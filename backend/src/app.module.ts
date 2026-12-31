@@ -33,6 +33,7 @@ import { Coupon } from './modules/coupons/entities/coupon.entity';
 import { CouponUsage } from './modules/coupons/entities/coupon-usage.entity';
 import { Feedback } from './modules/feedback/entities/feedback.entity';
 import { Setting } from './modules/settings/entities/setting.entity';
+import { SiteFile } from './modules/settings/entities/site-file.entity';
 
 @Module({
   imports: [
@@ -41,7 +42,7 @@ import { Setting } from './modules/settings/entities/setting.entity';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (cfg: ConfigService) => {
-        const entities = [User, License, LicenseStatusHistory, Product, Plan, UserPlan, Purchase, Coupon, CouponUsage, Feedback, Setting];
+        const entities = [User, License, LicenseStatusHistory, Product, Plan, UserPlan, Purchase, Coupon, CouponUsage, Feedback, Setting, SiteFile];
         const databaseUrl = cfg.get<string>('DATABASE_URL');
         if (databaseUrl) {
           const isLocalhost = databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');

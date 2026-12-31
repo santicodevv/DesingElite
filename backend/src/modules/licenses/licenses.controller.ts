@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseIntPipe } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
-import { IsEnum, IsNumber, IsOptional, IsString, Min, Max, IsPositive, IsIP } from 'class-validator';
+import { IsEnum, IsNumber, IsOptional, IsString, Matches, MaxLength, Min, Max, IsPositive, IsIP } from 'class-validator';
 import { LicensesService } from './licenses.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -20,6 +20,10 @@ class ChangeStatusDto {
 class UpdateNetworkDto {
   @IsIP() authorized_ip: string;
   @IsNumber() @Min(1) @Max(65535) authorized_port: number;
+}
+class UpdateLicenseDto {
+  @IsOptional() @Matches(/^[A-Za-z0-9-]{8,64}$/, { message: 'La clave debe tener entre 8 y 64 letras, números o guiones' }) key?: string;
+  @IsOptional() @IsString() @MaxLength(500) status_reason?: string;
 }
 
 @ApiTags('Admin - Licenses')
@@ -58,6 +62,11 @@ export class LicensesController {
   @Patch(':userId/network') @ApiOperation({ summary: '[ADMIN] Actualizar IP y puerto autorizado' })
   async updateNetwork(@Param('userId', ParseIntPipe) userId: number, @Body() dto: UpdateNetworkDto) {
     return this.licensesService.updateNetworkConfig(userId, dto.authorized_ip, dto.authorized_port);
+  }
+
+  @Patch(':userId') @ApiOperation({ summary: '[ADMIN] Editar clave y nota de la licencia' })
+  async update(@Param('userId', ParseIntPipe) userId: number, @Body() dto: UpdateLicenseDto) {
+    return this.licensesService.updateLicense(userId, dto);
   }
 
   @Get(':userId/history') @ApiOperation({ summary: '[ADMIN] Historial de cambios de estado' })

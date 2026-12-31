@@ -16,14 +16,14 @@ import { Purchase, PurchaseType, PaymentStatus } from '../purchases/entities/pur
 import { Product } from '../products/entities/product.entity';
 import { Plan } from '../plans/entities/plan.entity';
 import { LicensesService } from '../licenses/licenses.service';
-import { CouponsService } from '../coupons/coupons.service';
+import { CouponLine, CouponsService } from '../coupons/coupons.service';
 import { PlansService } from '../plans/plans.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { User } from '../users/entities/user.entity';
 
 interface OrderMetadata {
   user_id: number;
-  items: Array<{ product_id: number; name: string; price: number; quantity: number }>;
+  items: Array<{ product_id: number; name: string; price: number; quantity: number; category?: string }>;
   plan?: { plan_id: number; name: string; price: number };
   coupon_code?: string;
   discount_amount: number;
@@ -68,7 +68,7 @@ export class PaymentsService {
       if (!(price > 0)) {
         throw new BadRequestException(`"${product.name}" es gratuito: obténlo desde la tienda, sin pasar por el pago`);
       }
-      return { product_id: productId, name: product.name, price, quantity: item.quantity };
+      return { product_id: productId, name: product.name, price, quantity: item.quantity, category: product.category };
     });
   }
 
@@ -115,14 +115,13 @@ export class PaymentsService {
       });
     }
 
-    // Apply coupon if provided
+    // Si el cupón ya no vale se rechaza la orden: seguir sin él cobraría más de lo que vio el cliente
     if (dto.coupon_code) {
-      try {
-        const coupon = await this.couponsService.validate(dto.coupon_code, originalTotal);
-        discountAmount = this.couponsService.calculateDiscount(coupon, originalTotal);
-      } catch {
-        // Coupon invalid, continue without discount
-      }
+      const lines: CouponLine[] = items.map((item) => ({
+        kind: 'product', id: item.product_id, category: item.category, amount: item.price * item.quantity,
+      }));
+      if (plan) lines.push({ kind: 'plan', id: plan.plan_id, amount: plan.price });
+      discountAmount = (await this.couponsService.quote(dto.coupon_code, lines)).discount;
     }
 
     const subtotalAfterDiscount = Math.max(0, originalTotal - discountAmount);

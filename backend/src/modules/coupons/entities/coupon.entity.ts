@@ -2,7 +2,7 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateCol
 import { User } from '../../users/entities/user.entity';
 
 export enum DiscountType { PERCENTAGE = 'percentage', FIXED = 'fixed' }
-export enum CouponAppliesTo { PRODUCTS = 'products', PLANS = 'plans', ALL = 'all' }
+export enum CouponAppliesTo { PRODUCTS = 'products', PLANS = 'plans', CATEGORIES = 'categories', ALL = 'all' }
 export enum CouponStatus { ACTIVE = 'active', INACTIVE = 'inactive' }
 
 @Entity('coupons')
@@ -15,6 +15,7 @@ export class Coupon {
   @Column({ name: 'applies_to', type: 'enum', enum: CouponAppliesTo, default: CouponAppliesTo.ALL }) applies_to: CouponAppliesTo;
   @Column({ name: 'product_ids', type: 'jsonb', nullable: true }) product_ids: number[];
   @Column({ name: 'plan_ids', type: 'jsonb', nullable: true }) plan_ids: number[];
+  @Column({ type: 'jsonb', nullable: true }) categories: string[];
   @Column({ name: 'start_date', type: 'timestamp' }) start_date: Date;
   @Column({ name: 'end_date', type: 'timestamp' }) end_date: Date;
   @Column({ name: 'max_uses', type: 'integer', nullable: true }) max_uses: number;

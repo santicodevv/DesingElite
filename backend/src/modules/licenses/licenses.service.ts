@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, Inject, forwardRef } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { addDays } from 'date-fns';
@@ -150,6 +150,17 @@ export class LicensesService {
     if (!license) throw new NotFoundException('License not found');
     license.authorized_ip = ip;
     license.authorized_port = port;
+    return this.repo.save(license);
+  }
+
+  async updateLicense(userId: number, data: { key?: string; status_reason?: string }): Promise<License> {
+    const license = await this.findByUserId(userId);
+    if (!license) throw new NotFoundException('License not found');
+    if (data.key && data.key !== license.license_key) {
+      if (await this.findByKey(data.key)) throw new ConflictException('Esa clave ya la usa otra licencia');
+      license.license_key = data.key;
+    }
+    if (data.status_reason !== undefined) license.status_reason = data.status_reason || null;
     return this.repo.save(license);
   }
 

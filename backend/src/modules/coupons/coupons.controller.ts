@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, ParseIntPipe, Query } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, ParseIntPipe, Query, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { CouponsService, CreateCouponDto } from './coupons.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -8,6 +8,9 @@ import { Public } from '../../common/decorators/public.decorator';
 import { UserRole } from '../users/entities/user.entity';
 
 // Public controller for coupon validation
+const parseIds = (value?: string) =>
+  (value || '').split(',').map(Number).filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, 100);
+
 @ApiTags('Coupons')
 @Controller('coupons')
 @Public()
@@ -32,18 +35,19 @@ export class PublicCouponsController {
   @Get('validate')
   @ApiOperation({ summary: 'Validar código de cupón' })
   @ApiQuery({ name: 'code', type: String })
-  @ApiQuery({ name: 'subtotal', type: Number })
-  async validate(@Query('code') code: string, @Query('subtotal') subtotal: string) {
-    const price = parseFloat(subtotal) || 0;
-    const coupon = await this.couponsService.validate(code, price);
-    const discount = this.couponsService.calculateDiscount(coupon, price);
+  @ApiQuery({ name: 'product_ids', required: false, description: 'Ids separados por comas' })
+  @ApiQuery({ name: 'plan_ids', required: false, description: 'Ids separados por comas' })
+  async validate(@Query('code') code: string, @Query('product_ids') productIds?: string, @Query('plan_ids') planIds?: string) {
+    const lines = await this.couponsService.linesFor(parseIds(productIds), parseIds(planIds));
+    if (!lines.length) throw new BadRequestException('Agrega productos al carrito antes de usar un cupón');
+    const { coupon, subtotal, discount } = await this.couponsService.quote(code, lines);
     return {
       valid: true,
       code: coupon.code,
       discount_type: coupon.discount_type,
       discount_value: Number(coupon.discount_value),
       discount_amount: discount,
-      final_price: price - discount,
+      final_price: subtotal - discount,
     };
   }
 }
