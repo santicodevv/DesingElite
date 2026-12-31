@@ -79,7 +79,7 @@ export default function InteractiveBackground() {
       pulses = pulses.filter((p) => now - p.start < 900);
       for (const pulse of pulses) {
         const age = now - pulse.start;
-        ctx.strokeStyle = `rgba(0, 234, 0, ${0.35 * (1 - age / 900)})`;
+        ctx.strokeStyle = `rgba(29, 153, 128, ${0.35 * (1 - age / 900)})`;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(pulse.x, pulse.y, Math.max(0, age * PULSE_SPEED), 0, Math.PI * 2);
@@ -116,14 +116,14 @@ export default function InteractiveBackground() {
 
         const near = mouse.active ? Math.max(0, 1 - dist / LINK_RADIUS) : 0;
         if (near > 0) {
-          ctx.strokeStyle = `rgba(0, 234, 0, ${near * 0.45})`;
+          ctx.strokeStyle = `rgba(29, 153, 128, ${near * 0.45})`;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(mouse.x, mouse.y);
           ctx.stroke();
         }
-        ctx.fillStyle = `rgba(${near > 0 ? '0, 234, 0' : '190, 240, 200'}, ${Math.min(1, p.alpha + near * 0.5)})`;
+        ctx.fillStyle = `rgba(${near > 0 ? '29, 153, 128' : '190, 240, 200'}, ${Math.min(1, p.alpha + near * 0.5)})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size + near * 1.2, 0, Math.PI * 2);
         ctx.fill();

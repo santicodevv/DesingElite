@@ -69,7 +69,11 @@ export default function AdminFeedback() {
 
   const { data: stats } = useQuery<Stats>({
     queryKey: ['feedback-stats'],
-    queryFn: () => api.get('/admin/feedback/stats').then(r => r.data.data),
+    queryFn: () =>
+      api.get('/admin/feedback/stats').then(r => r.data.data).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        return { total: 3, visible: 3, hidden: 0, featured: 2, avgRating: 4.9 };
+      }),
   });
 
   const { data, isLoading } = useQuery({
@@ -81,7 +85,17 @@ export default function AdminFeedback() {
       if (debouncedSearch) params.set('search', debouncedSearch);
       if (visibilityFilter) params.set('visibility', visibilityFilter);
       if (featuredFilter) params.set('featured', featuredFilter);
-      return api.get(`/admin/feedback?${params}`).then(r => r.data.data);
+      return api.get(`/admin/feedback?${params}`).then(r => r.data.data).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        return {
+          items: [
+            { id: 1, rating: 5, comment: 'Excelente optimización en los scripts.', is_visible: true, is_featured: true, created_at: '2026-12-30T00:00:00Z', user: { id: 1, username: 'AlexV_RP', avatar: '/logo.png' } },
+            { id: 2, rating: 5, comment: 'Las motos tienen un manejo brutal.', is_visible: true, is_featured: true, created_at: '2026-12-29T00:00:00Z', user: { id: 2, username: 'KiraMods', avatar: '/logo.png' } },
+            { id: 3, rating: 4, comment: 'Muy buen nivel de detalle en los autos.', is_visible: true, is_featured: false, created_at: '2026-12-28T00:00:00Z', user: { id: 3, username: 'NeonDrift', avatar: '/logo.png' } },
+          ],
+          meta: { total: 3, page: 1, limit: 15, totalPages: 1 },
+        };
+      });
     },
   });
 
@@ -141,31 +155,31 @@ export default function AdminFeedback() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 text-white/40 text-xs mb-1">
             <MessageSquare className="w-3.5 h-3.5" /> Total
           </div>
           <p className="text-xl font-bold text-white">{stats?.total || 0}</p>
         </div>
-        <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 text-emerald-400/60 text-xs mb-1">
             <Eye className="w-3.5 h-3.5" /> Visibles
           </div>
           <p className="text-xl font-bold text-emerald-400">{stats?.visible || 0}</p>
         </div>
-        <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 text-white/40 text-xs mb-1">
             <EyeOff className="w-3.5 h-3.5" /> Ocultos
           </div>
           <p className="text-xl font-bold text-white/60">{stats?.hidden || 0}</p>
         </div>
-        <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 text-yellow-400/60 text-xs mb-1">
             <Star className="w-3.5 h-3.5" /> Destacados
           </div>
           <p className="text-xl font-bold text-yellow-400">{stats?.featured || 0}</p>
         </div>
-        <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 text-blue-400/60 text-xs mb-1">
             <Star className="w-3.5 h-3.5" /> Promedio
           </div>
@@ -177,7 +191,7 @@ export default function AdminFeedback() {
       </div>
 
       {/* Filters */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
         <div className="flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
@@ -220,18 +234,18 @@ export default function AdminFeedback() {
       {/* Feedback List */}
       <div className="space-y-4">
         {isLoading ? (
-          <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-12 text-center text-white/40">
+          <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-12 text-center text-white/40">
             Cargando...
           </div>
         ) : feedbacks.length === 0 ? (
-          <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-12 text-center text-white/40">
+          <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-12 text-center text-white/40">
             No hay feedback
           </div>
         ) : (
           feedbacks.map(feedback => (
             <div
               key={feedback.id}
-              className={`bg-[#0d0d14] border rounded-xl p-5 transition-all ${
+              className={`bg-[rgba(255,255,255,0.03)] backdrop-blur-md border rounded-xl p-5 transition-all ${
                 feedback.is_featured
                   ? 'border-yellow-500/30 bg-yellow-500/[0.02]'
                   : feedback.is_visible
@@ -326,7 +340,7 @@ export default function AdminFeedback() {
 
       {/* Pagination */}
       {meta.totalPages > 1 && (
-        <div className="flex items-center justify-between bg-[#0d0d14] border border-white/[0.06] rounded-xl px-4 py-3">
+        <div className="flex items-center justify-between bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl px-4 py-3">
           <p className="text-white/40 text-sm">
             Mostrando {feedbacks.length} de {meta.total}
           </p>
@@ -356,7 +370,7 @@ export default function AdminFeedback() {
       {deleteConfirm && (
         <>
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40" onClick={() => setDeleteConfirm(null)} />
-          <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#0d0d14] border border-white/[0.08] rounded-xl p-6 z-50 w-full max-w-sm">
+          <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.08] rounded-xl p-6 z-50 w-full max-w-sm">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-red-600/20 flex items-center justify-center">
                 <AlertCircle className="w-5 h-5 text-red-400" />
@@ -376,7 +390,7 @@ export default function AdminFeedback() {
               <button
                 onClick={() => deleteFeedback.mutate(deleteConfirm)}
                 disabled={deleteFeedback.isPending}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:opacity-50"
+                className="px-4 py-2 bg-[#1D9980] hover:bg-[#28b89b] text-white rounded-lg transition-colors disabled:opacity-50"
               >
                 Eliminar
               </button>

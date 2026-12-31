@@ -20,9 +20,14 @@ import {
   Save,
   Layers,
   Calendar,
+  Copy,
+  Pencil,
+  RefreshCw,
 } from 'lucide-react';
 import api from '../../lib/axios';
 import toast from 'react-hot-toast';
+import { MOCK_PRODUCTS } from '../../lib/mockData';
+import { errorMessage } from '../../lib/siteStore';
 
 // ── Types ──────────────────────────────────────────
 interface LicenseProduct {
@@ -209,14 +214,56 @@ function AddProductModal({ userId, currentProductIds, onClose, onSuccess }: { us
 
   const { data: products } = useQuery<{ data: Product[] }>({
     queryKey: ['admin-products-for-license'],
-    queryFn: () => api.get('/admin/products', { params: { limit: 100 } }).then((r) => r.data.data),
+    queryFn: () =>
+      api
+        .get('/admin/products', { params: { limit: 100 } })
+        .then((r) => r.data.data)
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          return {
+            data: MOCK_PRODUCTS.filter((p) => !p._isPlan).map((p) => ({
+              id: p.id,
+              name: p.name,
+              image: p.image,
+              price: p.price,
+            })),
+          };
+        }),
   });
 
+  const queryClient = useQueryClient();
   const addProduct = useMutation({
-    mutationFn: () => api.post(`/admin/licenses/${userId}/add-product`, { product_id: selectedProduct, days: days ? parseInt(days) : undefined }),
+    mutationFn: () =>
+      api
+        .post(`/admin/licenses/${userId}/add-product`, {
+          product_id: selectedProduct,
+          days: days ? parseInt(days) : undefined,
+        })
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          const prod = products?.data?.find((p) => p.id === selectedProduct);
+          if (!prod) return;
+          const expiresAt = days
+            ? new Date(Date.now() + parseInt(days) * 86400000).toISOString()
+            : undefined;
+          queryClient.setQueryData<User>(['admin-user-detail', userId], (prev) =>
+            prev?.license
+              ? {
+                  ...prev,
+                  license: {
+                    ...prev.license,
+                    products: [
+                      ...prev.license.products,
+                      { id: prod.id, name: prod.name, image: prod.image, expires_at: expiresAt },
+                    ],
+                  },
+                }
+              : prev
+          );
+        }),
     onSuccess: () => {
       toast.success('Producto agregado');
-      onSuccess();
+      if (!import.meta.env.DEV) onSuccess();
       onClose();
     },
     onError: () => toast.error('Error al agregar producto'),
@@ -226,9 +273,13 @@ function AddProductModal({ userId, currentProductIds, onClose, onSuccess }: { us
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-[#13131f] border border-white/[0.08] rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
-        <h3 className="text-white font-semibold text-sm mb-4">Agregar producto a licencia</h3>
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-[rgba(8,13,12,0.94)] backdrop-blur-2xl border border-[#1D9980]/30 rounded-2xl p-6 w-full max-w-md mx-4 shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden">
+        <div className="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-[#1D9980] to-transparent" />
+        <h3 className="text-white font-bold text-base mb-4 flex items-center gap-2">
+          <Package className="w-4 h-4 text-[#1D9980]" />
+          Agregar producto a licencia
+        </h3>
 
         <div className="space-y-4">
           <div>
@@ -242,7 +293,7 @@ function AddProductModal({ userId, currentProductIds, onClose, onSuccess }: { us
                     key={p.id}
                     onClick={() => setSelectedProduct(p.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all ${
-                      selectedProduct === p.id ? 'bg-red-600/20 border-red-500/30' : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.04]'
+                      selectedProduct === p.id ? 'bg-[#1D9980]/15 border-[#1D9980]/40' : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.04]'
                     }`}
                   >
                     <div className="w-8 h-8 rounded-lg overflow-hidden bg-white/[0.04] flex-shrink-0">
@@ -276,7 +327,7 @@ function AddProductModal({ userId, currentProductIds, onClose, onSuccess }: { us
           <button
             onClick={() => addProduct.mutate()}
             disabled={!selectedProduct || addProduct.isPending}
-            className="flex-1 py-2.5 rounded-xl bg-red-600/80 hover:bg-red-600 text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+            className="flex-1 py-2.5 rounded-xl bg-[#1D9980] hover:bg-[#28b89b] text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-lg shadow-[#1D9980]/25"
           >
             {addProduct.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             Agregar
@@ -293,14 +344,72 @@ function AddPlanModal({ userId, currentPlanIds, onClose, onSuccess }: { userId: 
 
   const { data: plans } = useQuery<Plan[]>({
     queryKey: ['admin-plans-for-user'],
-    queryFn: () => api.get('/admin/plans').then((r) => r.data.data || r.data),
+    queryFn: () =>
+      api
+        .get('/admin/plans')
+        .then((r) => r.data.data || r.data)
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          return [
+            {
+              id: 7,
+              name: 'Plan VIP Mensual',
+              image: '/logo.png',
+              price: 39.99,
+              duration_days: 30,
+            },
+            {
+              id: 8,
+              name: 'Plan Básico Mensual',
+              image: '/logo.png',
+              price: 19.99,
+              duration_days: 30,
+            },
+            {
+              id: 9,
+              name: 'Plan Lifetime VIP',
+              image: '/logo.png',
+              price: 99.99,
+              duration_days: 365,
+            },
+          ];
+        }),
   });
 
+  const queryClient = useQueryClient();
   const addPlan = useMutation({
-    mutationFn: () => api.post('/admin/plans/assign', { user_id: userId, plan_id: selectedPlan }),
+    mutationFn: () =>
+      api
+        .post('/admin/plans/assign', { user_id: userId, plan_id: selectedPlan })
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          const plan = plans?.find((p) => p.id === selectedPlan);
+          if (!plan) return;
+          const now = new Date();
+          const exp = new Date(now.getTime() + (plan.duration_days || 30) * 86400000);
+          queryClient.setQueryData<User>(['admin-user-detail', userId], (prev) =>
+            prev
+              ? {
+                  ...prev,
+                  plans: [
+                    ...(prev.plans ?? []),
+                    {
+                      id: Date.now(),
+                      plan_id: plan.id,
+                      plan_name: plan.name,
+                      plan_image: plan.image,
+                      starts_at: now.toISOString(),
+                      expires_at: exp.toISOString(),
+                      days_remaining: plan.duration_days || 30,
+                    },
+                  ],
+                }
+              : prev
+          );
+        }),
     onSuccess: () => {
       toast.success('Plan asignado');
-      onSuccess();
+      if (!import.meta.env.DEV) onSuccess();
       onClose();
     },
     onError: () => toast.error('Error al asignar plan'),
@@ -310,9 +419,13 @@ function AddPlanModal({ userId, currentPlanIds, onClose, onSuccess }: { userId: 
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-[#13131f] border border-white/[0.08] rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
-        <h3 className="text-white font-semibold text-sm mb-4">Asignar plan a usuario</h3>
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-[rgba(8,13,12,0.94)] backdrop-blur-2xl border border-[#1D9980]/30 rounded-2xl p-6 w-full max-w-md mx-4 shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden">
+        <div className="absolute top-0 inset-x-10 h-[2px] bg-gradient-to-r from-transparent via-[#1D9980] to-transparent" />
+        <h3 className="text-white font-bold text-base mb-4 flex items-center gap-2">
+          <Layers className="w-4 h-4 text-[#1D9980]" />
+          Asignar plan a usuario
+        </h3>
 
         <div className="space-y-4">
           <div>
@@ -326,7 +439,7 @@ function AddPlanModal({ userId, currentPlanIds, onClose, onSuccess }: { userId: 
                     key={p.id}
                     onClick={() => setSelectedPlan(p.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all ${
-                      selectedPlan === p.id ? 'bg-red-600/20 border-red-500/30' : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.04]'
+                      selectedPlan === p.id ? 'bg-[#1D9980]/15 border-[#1D9980]/40' : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.04]'
                     }`}
                   >
                     <div className="w-8 h-8 rounded-lg overflow-hidden bg-white/[0.04] flex-shrink-0">
@@ -350,7 +463,7 @@ function AddPlanModal({ userId, currentPlanIds, onClose, onSuccess }: { userId: 
           <button
             onClick={() => addPlan.mutate()}
             disabled={!selectedPlan || addPlan.isPending}
-            className="flex-1 py-2.5 rounded-xl bg-red-600/80 hover:bg-red-600 text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+            className="flex-1 py-2.5 rounded-xl bg-[#1D9980] hover:bg-[#28b89b] text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-lg shadow-[#1D9980]/25"
           >
             {addPlan.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             Asignar
@@ -371,16 +484,105 @@ function UserDrawer({ userId, onClose, onUpdate }: { userId: number; onClose: ()
   const [editingNetwork, setEditingNetwork] = useState(false);
   const [networkIp, setNetworkIp] = useState('');
   const [networkPort, setNetworkPort] = useState('');
+  const [editingLicense, setEditingLicense] = useState(false);
+  const [licenseKey, setLicenseKey] = useState('');
+  const [licenseReason, setLicenseReason] = useState('');
 
   const { data: user, isLoading } = useQuery<User>({
     queryKey: ['admin-user-detail', userId],
-    queryFn: () => api.get(`/admin/users/${userId}`).then((r) => r.data.data),
+    queryFn: () =>
+      api
+        .get(`/admin/users/${userId}`)
+        .then((r) => r.data.data)
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          const mockUsers: Record<number, User> = {
+            1: {
+              id: 1,
+              username: 'AdminElite',
+              avatar: '/logo.png',
+              role: 'admin',
+              status: 'active',
+              discord_id: '000000000000000000',
+              created_at: '2026-12-01T00:00:00Z',
+            },
+            2: {
+              id: 2,
+              username: 'AlexV_RP',
+              avatar: '/logo.png',
+              role: 'user',
+              status: 'active',
+              discord_id: '111111111111111111',
+              created_at: '2026-12-15T00:00:00Z',
+            },
+            3: {
+              id: 3,
+              username: 'KiraMods',
+              avatar: '/logo.png',
+              role: 'user',
+              status: 'active',
+              discord_id: '222222222222222222',
+              created_at: '2026-12-20T00:00:00Z',
+            },
+          };
+          const base = mockUsers[userId] || {
+            id: userId,
+            username: `Usuario #${userId}`,
+            avatar: '/logo.png',
+            role: 'user' as const,
+            status: 'active' as const,
+            discord_id: '000000000000000000',
+            created_at: '2026-12-20T00:00:00Z',
+          };
+          return {
+            ...base,
+            license: {
+              id: 100 + userId,
+              key: `ELITE-${String(userId).padStart(4, '0')}-9980-DE`,
+              status: 'active',
+              server_ip: '149.56.102.45',
+              server_port: 22003,
+              last_used: '2026-12-30T14:20:00Z',
+              products: [
+                {
+                  id: 1,
+                  name: 'Sistema de Inventario Elite',
+                  image: '/logo.png',
+                },
+              ],
+            },
+            plans: [
+              {
+                id: 1,
+                plan_id: 7,
+                plan_name: 'Plan VIP Mensual',
+                plan_image: '/logo.png',
+                starts_at: '2026-12-30T00:00:00Z',
+                expires_at: '2027-01-30T00:00:00Z',
+                days_remaining: 30,
+              },
+            ],
+            purchases: [
+              {
+                id: 501,
+                type: 'product',
+                item_id: 1,
+                item_name: 'Sistema de Inventario Elite',
+                amount: 24.99,
+                status: 'completed',
+                created_at: '2026-12-24T18:30:00Z',
+              },
+            ],
+          };
+        }),
   });
 
   useEffect(() => {
     if (user?.license) {
       setNetworkIp(user.license.server_ip || '');
       setNetworkPort(user.license.server_port?.toString() || '');
+      setLicenseKey(user.license.key || '');
+      setLicenseReason(user.license.status_reason || '');
     }
   }, [user?.license]);
 
@@ -390,15 +592,38 @@ function UserDrawer({ userId, onClose, onUpdate }: { userId: number; onClose: ()
     onUpdate();
   }, [queryClient, userId, onUpdate]);
 
+  const patchDevUser = useCallback(
+    (updater: (prev: User) => User) => {
+      queryClient.setQueryData<User>(['admin-user-detail', userId], (prev) =>
+        prev ? updater(prev) : prev
+      );
+    },
+    [queryClient, userId]
+  );
+
   const changeStatus = useMutation({
-    mutationFn: (status: string) => api.patch(`/admin/users/${userId}/status`, { status }),
-    onSuccess: () => { toast.success('Estado actualizado'); refreshUser(); },
+    mutationFn: (status: string) =>
+      api.patch(`/admin/users/${userId}/status`, { status }).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        patchDevUser((u) => ({ ...u, status: status as User['status'] }));
+      }),
+    onSuccess: () => {
+      toast.success('Estado actualizado');
+      if (!import.meta.env.DEV) refreshUser();
+    },
     onError: () => toast.error('Error al cambiar estado'),
   });
 
   const changeRole = useMutation({
-    mutationFn: (role: string) => api.patch(`/admin/users/${userId}/role`, { role }),
-    onSuccess: () => { toast.success('Rol actualizado'); refreshUser(); },
+    mutationFn: (role: string) =>
+      api.patch(`/admin/users/${userId}/role`, { role }).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        patchDevUser((u) => ({ ...u, role: role as User['role'] }));
+      }),
+    onSuccess: () => {
+      toast.success('Rol actualizado');
+      if (!import.meta.env.DEV) refreshUser();
+    },
     onError: () => toast.error('Error al cambiar rol'),
   });
 
@@ -409,34 +634,134 @@ function UserDrawer({ userId, onClose, onUpdate }: { userId: number; onClose: ()
   });
 
   const changeLicenseStatus = useMutation({
-    mutationFn: (status: string) => api.patch(`/admin/licenses/${userId}/status`, { status }),
-    onSuccess: () => { toast.success('Estado de licencia actualizado'); refreshUser(); },
+    mutationFn: (status: string) =>
+      api.patch(`/admin/licenses/${userId}/status`, { status }).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        patchDevUser((u) =>
+          u.license
+            ? { ...u, license: { ...u.license, status: status as License['status'] } }
+            : u
+        );
+      }),
+    onSuccess: () => {
+      toast.success('Estado de licencia actualizado');
+      if (!import.meta.env.DEV) refreshUser();
+    },
     onError: () => toast.error('Error al cambiar estado'),
   });
 
+  const updateLicense = useMutation({
+    mutationFn: () =>
+      api
+        .patch(`/admin/licenses/${userId}`, {
+          key: licenseKey.trim(),
+          status_reason: licenseReason.trim(),
+        })
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          patchDevUser((u) =>
+            u.license
+              ? {
+                  ...u,
+                  license: {
+                    ...u.license,
+                    key: licenseKey.trim(),
+                    status_reason: licenseReason.trim() || undefined,
+                  },
+                }
+              : u
+          );
+        }),
+    onSuccess: () => {
+      toast.success('Licencia actualizada');
+      setEditingLicense(false);
+      if (!import.meta.env.DEV) refreshUser();
+    },
+    onError: (err) => toast.error(errorMessage(err, 'Error al actualizar licencia')),
+  });
+
   const updateNetwork = useMutation({
-    mutationFn: () => api.patch(`/admin/licenses/${userId}/network`, { authorized_ip: networkIp, authorized_port: parseInt(networkPort) }),
-    onSuccess: () => { toast.success('Red actualizada'); setEditingNetwork(false); refreshUser(); },
+    mutationFn: () =>
+      api
+        .patch(`/admin/licenses/${userId}/network`, {
+          authorized_ip: networkIp,
+          authorized_port: parseInt(networkPort),
+        })
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          patchDevUser((u) =>
+            u.license
+              ? {
+                  ...u,
+                  license: {
+                    ...u.license,
+                    server_ip: networkIp,
+                    server_port: parseInt(networkPort),
+                  },
+                }
+              : u
+          );
+        }),
+    onSuccess: () => {
+      toast.success('Red actualizada');
+      setEditingNetwork(false);
+      if (!import.meta.env.DEV) refreshUser();
+    },
     onError: () => toast.error('Error al actualizar red'),
   });
 
   const removeProduct = useMutation({
-    mutationFn: (productId: number) => api.delete(`/admin/licenses/${userId}/remove-product/${productId}`),
-    onSuccess: () => { toast.success('Producto removido'); refreshUser(); },
+    mutationFn: (productId: number) =>
+      api.delete(`/admin/licenses/${userId}/remove-product/${productId}`).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        patchDevUser((u) =>
+          u.license
+            ? {
+                ...u,
+                license: {
+                  ...u.license,
+                  products: u.license.products.filter((p) => p.id !== productId),
+                },
+              }
+            : u
+        );
+      }),
+    onSuccess: () => {
+      toast.success('Producto removido');
+      if (!import.meta.env.DEV) refreshUser();
+    },
     onError: () => toast.error('Error al remover producto'),
   });
 
   const removePlan = useMutation({
-    mutationFn: (planId: number) => api.delete(`/admin/plans/${userId}/remove/${planId}`),
-    onSuccess: () => { toast.success('Plan removido'); refreshUser(); },
+    mutationFn: (planId: number) =>
+      api.delete(`/admin/plans/${userId}/remove/${planId}`).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        patchDevUser((u) => ({
+          ...u,
+          plans: (u.plans ?? []).filter((p) => p.plan_id !== planId),
+        }));
+      }),
+    onSuccess: () => {
+      toast.success('Plan removido');
+      if (!import.meta.env.DEV) refreshUser();
+    },
     onError: () => toast.error('Error al remover plan'),
   });
+
+  const generateNewKey = () => {
+    // Aleatorio seguro: con Math.random las claves se podrían adivinar
+    const hex = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase();
+    setLicenseKey(`ELITE-${hex.match(/.{5}/g)!.join('-')}-DE`);
+  };
 
   if (isLoading || !user) {
     return (
       <>
         <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-        <div className="fixed right-0 top-0 h-full w-full max-w-md z-50 flex items-center justify-center bg-[#0d0d14] border-l border-white/[0.07]">
+        <div className="fixed right-0 top-0 h-full w-full max-w-md z-50 flex items-center justify-center bg-[rgba(255,255,255,0.03)] backdrop-blur-md border-l border-white/[0.07]">
           <Loader2 className="w-6 h-6 text-white/20 animate-spin" />
         </div>
       </>
@@ -445,12 +770,12 @@ function UserDrawer({ userId, onClose, onUpdate }: { userId: number; onClose: ()
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="fixed right-0 top-0 h-full w-full max-w-md z-50 flex flex-col bg-[#0d0d14] border-l border-white/[0.07] shadow-2xl overflow-y-auto">
+      <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed right-0 top-0 h-full w-full max-w-md z-50 flex flex-col bg-[rgba(8,13,12,0.95)] backdrop-blur-2xl border-l border-[#1D9980]/25 shadow-[0_0_60px_rgba(0,0,0,0.85)] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06] sticky top-0 bg-[#0d0d14] z-10">
-          <h2 className="text-white font-semibold text-sm">Detalle de usuario</h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-white/30 hover:text-white/70 hover:bg-white/[0.05] transition-all">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] sticky top-0 bg-[rgba(8,13,12,0.92)] backdrop-blur-xl z-10">
+          <h2 className="text-white font-bold text-sm tracking-wide">Detalle de usuario</h2>
+          <button onClick={onClose} className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/[0.06] transition-all">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -465,8 +790,10 @@ function UserDrawer({ userId, onClose, onUpdate }: { userId: number; onClose: ()
             <button
               key={key}
               onClick={() => setActiveTab(key as any)}
-              className={`flex items-center gap-2 px-4 py-3 text-xs font-medium border-b-2 transition-all ${
-                activeTab === key ? 'border-red-500 text-white' : 'border-transparent text-white/40 hover:text-white/60'
+              className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-all ${
+                activeTab === key
+                  ? 'border-[#1D9980] text-[#28b89b]'
+                  : 'border-transparent text-white/40 hover:text-white/70'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -562,16 +889,104 @@ function UserDrawer({ userId, onClose, onUpdate }: { userId: number; onClose: ()
               {user.license ? (
                 <>
                   {/* License info */}
-                  <div className="bg-[#0a0a0f] border border-white/[0.06] rounded-xl p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <p className="text-white/40 text-xs uppercase tracking-wider">Licencia</p>
-                      <LicenseStatusBadge status={user.license.status} />
+                  <div className="bg-[#0a0f0e] border border-white/[0.07] rounded-xl p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-white/50 text-xs uppercase tracking-wider font-semibold">Licencia</p>
+                      <div className="flex items-center gap-2">
+                        <LicenseStatusBadge status={user.license.status} />
+                        {!editingLicense && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingLicense(true)}
+                            className="inline-flex items-center gap-1 text-xs text-[#28b89b] hover:text-white transition-colors"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            Editar
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <p className="text-white/50 text-xs font-mono bg-white/[0.03] border border-white/[0.05] rounded-lg px-3 py-2 truncate">
-                      {user.license.key}
-                    </p>
-                    {user.license.last_used && (
-                      <p className="text-white/30 text-[11px]">Último uso: {fmtDateTime(user.license.last_used)}</p>
+
+                    {editingLicense ? (
+                      <div className="space-y-3">
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-white/40 text-[11px]">Clave de licencia</span>
+                            <button
+                              type="button"
+                              onClick={generateNewKey}
+                              className="inline-flex items-center gap-1 text-[11px] text-[#28b89b] hover:text-white"
+                            >
+                              <RefreshCw className="w-3 h-3" />
+                              Generar nueva
+                            </button>
+                          </div>
+                          <input
+                            type="text"
+                            value={licenseKey}
+                            onChange={(e) => setLicenseKey(e.target.value)}
+                            placeholder="ELITE-XXXX-XXXX-DE"
+                            className="w-full bg-[#060908] border border-white/[0.1] focus:border-[#1D9980]/60 rounded-lg px-3 py-2 text-xs font-mono text-white placeholder-white/25 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-white/40 text-[11px] mb-1 block">Nota / Motivo (opcional)</span>
+                          <input
+                            type="text"
+                            value={licenseReason}
+                            onChange={(e) => setLicenseReason(e.target.value)}
+                            placeholder="Ej: Servidor principal"
+                            className="w-full bg-[#060908] border border-white/[0.1] focus:border-[#1D9980]/60 rounded-lg px-3 py-2 text-xs text-white placeholder-white/25 focus:outline-none"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingLicense(false);
+                              setLicenseKey(user.license?.key || '');
+                              setLicenseReason(user.license?.status_reason || '');
+                            }}
+                            className="flex-1 py-2 rounded-lg border border-white/[0.08] text-white/50 hover:text-white text-xs"
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateLicense.mutate()}
+                            disabled={!licenseKey.trim() || updateLicense.isPending}
+                            className="flex-1 py-2 rounded-lg bg-[#1D9980] hover:bg-[#28b89b] text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                          >
+                            {updateLicense.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                            Guardar
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2 bg-white/[0.03] border border-white/[0.06] rounded-lg px-3 py-2">
+                          <p className="text-[#28b89b] text-xs font-mono truncate flex-1">
+                            {user.license.key}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(user.license!.key);
+                              toast.success('Clave copiada');
+                            }}
+                            title="Copiar clave"
+                            className="p-1 rounded text-white/40 hover:text-white transition-colors"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        {user.license.status_reason && (
+                          <p className="text-white/45 text-[11px]">Nota: {user.license.status_reason}</p>
+                        )}
+                        {user.license.last_used && (
+                          <p className="text-white/35 text-[11px]">Último uso: {fmtDateTime(user.license.last_used)}</p>
+                        )}
+                      </>
                     )}
                   </div>
 
@@ -636,7 +1051,7 @@ function UserDrawer({ userId, onClose, onUpdate }: { userId: number; onClose: ()
                           <button
                             onClick={() => updateNetwork.mutate()}
                             disabled={!networkIp || !networkPort || updateNetwork.isPending}
-                            className="flex-1 py-2 rounded-lg bg-red-600/80 hover:bg-red-600 text-white text-xs font-medium flex items-center justify-center gap-2 disabled:opacity-50"
+                            className="flex-1 py-2 rounded-lg bg-[#1D9980] hover:bg-[#28b89b] text-white text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
                           >
                             {updateNetwork.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
                             Guardar
@@ -834,7 +1249,17 @@ export default function AdminUsers() {
           ...(debouncedSearch && { search: debouncedSearch }),
           ...(statusFilter && { status: statusFilter }),
         },
-      }).then((r) => r.data.data),
+      }).then((r) => r.data.data).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        return {
+          data: [
+            { id: 1, username: 'AdminElite', avatar: '/logo.png', role: 'admin', status: 'active', discord_id: '000000000000000000', created_at: '2026-12-01T00:00:00Z' },
+            { id: 2, username: 'AlexV_RP', avatar: '/logo.png', role: 'user', status: 'active', discord_id: '111111111111111111', created_at: '2026-12-15T00:00:00Z' },
+            { id: 3, username: 'KiraMods', avatar: '/logo.png', role: 'user', status: 'active', discord_id: '222222222222222222', created_at: '2026-12-20T00:00:00Z' },
+          ],
+          meta: { total: 3, totalPages: 1 },
+        };
+      }),
   });
 
   // Reset page when search changes
@@ -867,7 +1292,7 @@ export default function AdminUsers() {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Buscar usuario..."
-            className="w-full bg-[#0d0d14] border border-white/[0.07] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white/80 placeholder-white/20 focus:outline-none focus:border-white/20 transition-all"
+            className="w-full bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.07] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white/80 placeholder-white/20 focus:outline-none focus:border-white/20 transition-all"
           />
           {searchInput && (
             <button
@@ -882,7 +1307,7 @@ export default function AdminUsers() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="bg-[#0d0d14] border border-white/[0.07] rounded-xl px-3 py-2.5 text-sm text-white/50 focus:outline-none focus:border-white/20 transition-all"
+          className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.07] rounded-xl px-3 py-2.5 text-sm text-white/50 focus:outline-none focus:border-white/20 transition-all"
         >
           <option value="">Todos los estados</option>
           <option value="active">Activos</option>
@@ -892,7 +1317,7 @@ export default function AdminUsers() {
       </div>
 
       {/* Tabla */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl overflow-hidden">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl overflow-hidden">
         <div className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-5 py-3 border-b border-white/[0.05]">
           <span className="text-white/25 text-xs uppercase tracking-wider">Avatar</span>
           <span className="text-white/25 text-xs uppercase tracking-wider">Usuario</span>
@@ -945,14 +1370,14 @@ export default function AdminUsers() {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="p-2 rounded-xl bg-[#0d0d14] border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
+              className="p-2 rounded-xl bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="p-2 rounded-xl bg-[#0d0d14] border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
+              className="p-2 rounded-xl bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

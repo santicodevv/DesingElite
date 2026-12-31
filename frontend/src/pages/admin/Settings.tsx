@@ -87,10 +87,23 @@ export default function AdminSettings() {
   const { isLoading } = useQuery<WebhooksConfig>({
     queryKey: ['admin-webhooks'],
     queryFn: async () => {
-      const res = await api.get('/admin/settings/webhooks');
-      const data = res.data.data || res.data;
-      setFormData(data);
-      return data;
+      try {
+        const res = await api.get('/admin/settings/webhooks');
+        const data = res.data.data || res.data;
+        setFormData(data);
+        return data;
+      } catch (err) {
+        if (!import.meta.env.DEV) throw err;
+        const mock: WebhooksConfig = {
+          webhook_users: null,
+          webhook_licenses: null,
+          webhook_purchases: null,
+          webhook_purchases_detailed: null,
+          webhook_coupons: null,
+        };
+        setFormData(mock);
+        return mock;
+      }
     },
   });
 
@@ -160,7 +173,7 @@ export default function AdminSettings() {
         <button
           onClick={handleSave}
           disabled={saveMutation.isPending}
-          className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-red-900/20 disabled:opacity-50"
+          className="flex items-center gap-2 bg-[#1D9980] hover:bg-[#28b89b] text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-[#1D9980]/25 disabled:opacity-50"
         >
           {saveMutation.isPending ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -172,7 +185,7 @@ export default function AdminSettings() {
       </div>
 
       {/* Discord Webhooks Section */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl overflow-hidden">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl overflow-hidden">
         {/* Section Header */}
         <div className="px-5 py-4 border-b border-white/[0.06] flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-[#5865F2]/20 border border-[#5865F2]/30 flex items-center justify-center">
@@ -273,7 +286,7 @@ export default function AdminSettings() {
       </div>
 
       {/* Info Card */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5">
         <div className="flex items-start gap-3">
           <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0">
             <Settings className="w-4 h-4 text-blue-400" />

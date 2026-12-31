@@ -92,7 +92,11 @@ export default function AdminPurchases() {
 
   const { data: stats } = useQuery<Stats>({
     queryKey: ['purchases-stats'],
-    queryFn: () => api.get('/admin/purchases/stats').then(r => r.data.data),
+    queryFn: () =>
+      api.get('/admin/purchases/stats').then(r => r.data.data).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        return { total: 3, completed: 3, pending: 0, refunded: 0, revenue_month: 74.97 };
+      }),
   });
 
   const { data, isLoading } = useQuery({
@@ -106,7 +110,17 @@ export default function AdminPurchases() {
       if (typeFilter) params.set('type', typeFilter);
       if (dateFrom) params.set('dateFrom', dateFrom);
       if (dateTo) params.set('dateTo', dateTo);
-      return api.get(`/admin/purchases?${params}`).then(r => r.data.data);
+      return api.get(`/admin/purchases?${params}`).then(r => r.data.data).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        return {
+          items: [
+            { id: 101, amount: 24.99, status: 'completed', payment_method: 'paypal', transaction_id: 'PAY-9F4A882C', created_at: '2026-12-30T04:00:00Z', user: { id: 1, username: 'AlexV_RP' }, product: { id: 1, name: 'Sistema de Inventario Elite' } },
+            { id: 102, amount: 19.99, status: 'completed', payment_method: 'paypal', transaction_id: 'PAY-7C1B220A', created_at: '2026-12-29T22:15:00Z', user: { id: 2, username: 'KiraMods' }, product: { id: 3, name: 'Ducati Panigale V4 Custom' } },
+            { id: 103, amount: 29.99, status: 'completed', payment_method: 'paypal', transaction_id: 'PAY-4D9E110F', created_at: '2026-12-29T18:30:00Z', user: { id: 3, username: 'SantiDev' }, product: { id: 4, name: 'Nissan GT-R R35 Widebody' } },
+          ],
+          meta: { total: 3, page: 1, limit: 15, totalPages: 1 },
+        };
+      });
     },
   });
 
@@ -185,31 +199,31 @@ export default function AdminPurchases() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 text-white/40 text-xs mb-1">
             <ShoppingBag className="w-3.5 h-3.5" /> Total
           </div>
           <p className="text-xl font-bold text-white">{stats?.total || 0}</p>
         </div>
-        <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 text-emerald-400/60 text-xs mb-1">
             <CheckCircle className="w-3.5 h-3.5" /> Completadas
           </div>
           <p className="text-xl font-bold text-emerald-400">{stats?.completed || 0}</p>
         </div>
-        <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 text-yellow-400/60 text-xs mb-1">
             <Clock className="w-3.5 h-3.5" /> Pendientes
           </div>
           <p className="text-xl font-bold text-yellow-400">{stats?.pending || 0}</p>
         </div>
-        <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 text-purple-400/60 text-xs mb-1">
             <RotateCcw className="w-3.5 h-3.5" /> Reembolsos
           </div>
           <p className="text-xl font-bold text-purple-400">{stats?.refunded || 0}</p>
         </div>
-        <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+        <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
           <div className="flex items-center gap-2 text-green-400/60 text-xs mb-1">
             <DollarSign className="w-3.5 h-3.5" /> Ingresos (mes)
           </div>
@@ -218,7 +232,7 @@ export default function AdminPurchases() {
       </div>
 
       {/* Filters */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl p-4">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl p-4">
         <div className="flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
@@ -278,7 +292,7 @@ export default function AdminPurchases() {
       </div>
 
       {/* Table */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-xl overflow-hidden">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
@@ -400,7 +414,7 @@ export default function AdminPurchases() {
       {showDetail && selectedPurchase && (
         <>
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40" onClick={() => setShowDetail(false)} />
-          <div className="fixed top-0 right-0 h-full w-full max-w-lg bg-[#0d0d14] border-l border-white/[0.06] z-50 overflow-y-auto">
+          <div className="fixed top-0 right-0 h-full w-full max-w-lg bg-[rgba(255,255,255,0.03)] backdrop-blur-md border-l border-white/[0.06] z-50 overflow-y-auto">
             <div className="p-6 border-b border-white/[0.06] flex items-center justify-between">
               <h2 className="text-lg font-bold text-white">Detalle de Compra #{selectedPurchase.id}</h2>
               <button onClick={() => setShowDetail(false)} className="text-white/40 hover:text-white/80">

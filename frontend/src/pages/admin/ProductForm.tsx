@@ -175,7 +175,7 @@ export default function AdminProductForm() {
           {/* ── Columna principal ── */}
           <div className="lg:col-span-2 space-y-4">
             {/* Info general */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-4">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Información general
               </p>
@@ -232,7 +232,7 @@ export default function AdminProductForm() {
             </div>
 
             {/* Links */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-4">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Links
               </p>
@@ -254,7 +254,7 @@ export default function AdminProductForm() {
           {/* ── Columna lateral ── */}
           <div className="space-y-4">
             {/* Imagen principal */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-3">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-3">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Imagen principal
               </p>
@@ -285,7 +285,7 @@ export default function AdminProductForm() {
             </div>
 
             {/* Galería */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-3">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-white/40 text-xs uppercase tracking-wider">
                   Galería ({gallery.length}/10)
@@ -350,7 +350,7 @@ export default function AdminProductForm() {
             </div>
 
             {/* Video de YouTube */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-3">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-3">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Video de YouTube
               </p>
@@ -383,7 +383,7 @@ export default function AdminProductForm() {
             </div>
 
             {/* Visibilidad */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5">
               <p className="text-white/40 text-xs uppercase tracking-wider mb-4">
                 Visibilidad
               </p>
@@ -394,7 +394,7 @@ export default function AdminProductForm() {
                     type="checkbox"
                     className="sr-only peer"
                   />
-                  <div className="w-10 h-5 rounded-full bg-white/[0.07] border border-white/[0.10] peer-checked:bg-red-600 peer-checked:border-red-500 transition-all" />
+                  <div className="w-10 h-5 rounded-full bg-white/[0.07] border border-white/[0.10] peer-checked:bg-[#1D9980] peer-checked:border-[#28b89b] transition-all" />
                   <div className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white/40 peer-checked:bg-white peer-checked:translate-x-5 transition-all" />
                 </div>
                 <span className="text-white/50 text-sm group-hover:text-white/70 transition-colors">
@@ -407,7 +407,7 @@ export default function AdminProductForm() {
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-medium text-sm py-3 rounded-xl transition-all shadow-lg shadow-red-900/20"
+              className="w-full flex items-center justify-center gap-2 bg-[#1D9980] hover:bg-[#28b89b] disabled:opacity-50 text-white font-medium text-sm py-3 rounded-xl transition-all shadow-lg shadow-[#1D9980]/25"
             >
               {mutation.isPending && (
                 <Loader2 className="w-4 h-4 animate-spin" />

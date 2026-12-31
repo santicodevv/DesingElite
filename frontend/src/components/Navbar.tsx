@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
-import { ChevronDown, Menu, ShoppingCart, X } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Check, ChevronDown, Menu, ShoppingCart, X } from 'lucide-react';
 import { useLang, LANGUAGES } from '../i18n/useLang';
 import { useAuthStore } from '../store/authStore';
 import { CartManager } from '../lib/cart';
+import { playSuccessSound } from '../lib/sounds';
 import { DiscordIcon } from './BrandIcons';
 import UserMenu from './UserMenu';
+import MusicControl from './MusicControl';
 import '../styles/navbar.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -14,6 +17,7 @@ const DISCORD_URL = import.meta.env.VITE_DISCORD_LINK || 'https://discord.gg/NQ7
 export default function Navbar() {
   const { lang, setLang, t } = useLang();
   const isLogged = useAuthStore((s) => !!s.token);
+  const setAuth = useAuthStore((s) => s.setAuth);
   const { pathname, hash, key } = useLocation();
   const navigationType = useNavigationType();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -84,13 +88,22 @@ export default function Navbar() {
 
   return (
     <header className={`nav${scrolled || menuOpen ? ' nav-solid' : ''}`} ref={headerRef}>
+      <div className="nav-dock">
       <div className="nav-bar">
         <Link to="/" className="nav-brand" onClick={closeMenu}>
-          <img src="/logo.png" alt="" width="48" height="48" />
-          <span>Diseños Elite</span>
+          <img src="/logo.png" alt="" width="38" height="38" />
+          <span className="nav-brand-text">
+            <em className="brand-main">DISEÑOS</em>
+            <span className="brand-dot" aria-hidden="true">·</span>
+            <span className="brand-sub">ELITE</span>
+          </span>
         </Link>
 
+        <span className="nav-sep" aria-hidden="true" />
+
         <nav className="nav-tabs" aria-label="Principal">{links}</nav>
+
+        <span className="nav-sep" aria-hidden="true" />
 
         <div className="nav-actions">
           <div className="nav-lang" ref={langRef}>
@@ -117,8 +130,11 @@ export default function Navbar() {
                       setLangOpen(false);
                     }}
                   >
-                    <img src={l.flagUrl} alt="" />
-                    {l.label}
+                    <span className="nav-lang-item">
+                      <img src={l.flagUrl} alt="" />
+                      <span>{l.label}</span>
+                    </span>
+                    {lang === l.code && <Check size={15} className="nav-lang-check" aria-hidden="true" />}
                   </button>
                 ))}
               </div>
@@ -140,7 +156,24 @@ export default function Navbar() {
               <UserMenu />
             </div>
           ) : (
-            <a href={`${API_URL}/auth/discord`} className="nav-login">
+            <a
+              href={`${API_URL}/auth/discord`}
+              className="nav-login"
+              onClick={(e) => {
+                if (import.meta.env.DEV && !import.meta.env.VITE_API_URL) {
+                  e.preventDefault();
+                  setAuth('dev-admin-token', {
+                    id: 1,
+                    username: 'AdminElite',
+                    avatar: '/logo.png',
+                    role: 'admin',
+                    discord_id: '000000000000000000',
+                  });
+                  playSuccessSound();
+                  toast.success('Sesión dev iniciada como Admin');
+                }
+              }}
+            >
               <DiscordIcon size={18} />
               <span>{t.nav_login}</span>
             </a>
@@ -156,6 +189,9 @@ export default function Navbar() {
             {menuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
+      </div>
+
+      <MusicControl />
       </div>
 
       {menuOpen && (

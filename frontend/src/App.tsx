@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import ShopPage from './pages/ShopPage';
@@ -21,7 +22,14 @@ import AdminCoupons from './pages/admin/Coupons';
 import AdminCouponForm from './pages/admin/CouponForm';
 import AdminPurchases from './pages/admin/Purchases';
 import AdminFeedback from './pages/admin/Feedback';
+import AdminSponsors from './pages/admin/Sponsors';
+import AdminPromos from './pages/admin/Promos';
+import AdminActivationVideo from './pages/admin/ActivationVideo';
+import AdminIntroMusic from './pages/admin/IntroMusic';
 import AdminSettings from './pages/admin/Settings';
+import IntroGate from './components/IntroGate';
+import BackgroundMusicPlayer from './components/BackgroundMusicPlayer';
+import { loadSite } from './lib/siteStore';
 
 function AuthRoute({ children }: { children: React.ReactNode }) {
   const { token } = useAuthStore();
@@ -37,8 +45,15 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    loadSite();
+  }, []);
+
   return (
-    <Routes>
+    <>
+      <IntroGate />
+      <BackgroundMusicPlayer />
+      <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/shop" element={<ShopPage />} />
       <Route path="/shop/:id" element={<ProductDetailPage />} />
@@ -75,12 +90,13 @@ export default function App() {
         <Route path="coupons/:id/edit" element={<AdminCouponForm />} />
 
         <Route path="feedback" element={<AdminFeedback />} />
-        <Route
-          path="stats"
-          element={<AdminPlaceholder title="Estadísticas" />}
-        />
+        <Route path="intro-music" element={<AdminIntroMusic />} />
+        <Route path="activation-video" element={<AdminActivationVideo />} />
+        <Route path="sponsors" element={<AdminSponsors />} />
+        <Route path="promos" element={<AdminPromos />} />
         <Route path="settings" element={<AdminSettings />} />
       </Route>
     </Routes>
+    </>
   );
 }

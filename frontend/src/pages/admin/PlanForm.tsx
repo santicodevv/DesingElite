@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ArrowLeft, Loader2, Package, Check, ImageIcon } from 'lucide-react';
 import api from '../../lib/axios';
 import toast from 'react-hot-toast';
+import { MOCK_PRODUCTS } from '../../lib/mockData';
 
 const schema = z.object({
   name: z.string().min(3, 'El nombre debe tener al menos 3 caracteres').max(100, 'El nombre no puede exceder 100 caracteres'),
@@ -34,7 +35,17 @@ export default function AdminPlanForm() {
     queryFn: () =>
       api
         .get('/admin/products', { params: { limit: 100 } })
-        .then((r) => r.data.data),
+        .then((r) => r.data.data)
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          return {
+            data: MOCK_PRODUCTS.filter((p) => !p._isPlan).map((p) => ({
+              id: p.id,
+              name: p.name,
+              image: p.image,
+            })),
+          };
+        }),
   });
   const allProducts: { id: number; name: string; image?: string }[] =
     productsRes?.data ?? [];
@@ -42,7 +53,22 @@ export default function AdminPlanForm() {
   // Plan actual (edit)
   const { data: plan, isLoading: loadingPlan } = useQuery({
     queryKey: ['admin-plan', id],
-    queryFn: () => api.get(`/admin/plans/${id}`).then((r) => r.data.data),
+    queryFn: () =>
+      api
+        .get(`/admin/plans/${id}`)
+        .then((r) => r.data.data)
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          return {
+            id: Number(id),
+            name: 'Plan VIP Mensual',
+            price: 39.99,
+            description: 'Acceso completo a scripts exclusivos y soporte prioritario.',
+            image: '/logo.png',
+            duration_days: 30,
+            product_ids: [1, 2],
+          };
+        }),
     enabled: isEdit,
   });
 
@@ -145,7 +171,7 @@ export default function AdminPlanForm() {
           {/* ── Columna principal ── */}
           <div className="lg:col-span-2 space-y-4">
             {/* Info general */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-4">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Información general
               </p>
@@ -212,7 +238,7 @@ export default function AdminPlanForm() {
             </div>
 
             {/* Selector de productos */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <p className="text-white/40 text-xs uppercase tracking-wider">
                   Productos incluidos
@@ -240,7 +266,7 @@ export default function AdminPlanForm() {
                         onClick={() => toggleProduct(product.id)}
                         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-all ${
                           isSelected
-                            ? 'bg-red-600/10 border-red-500/30 text-white/80'
+                            ? 'bg-[#1D9980]/12 border-[#1D9980]/35 text-white/80'
                             : 'bg-white/[0.02] border-white/[0.06] text-white/40 hover:border-white/[0.12] hover:text-white/60'
                         }`}
                       >
@@ -267,7 +293,7 @@ export default function AdminPlanForm() {
                         <div
                           className={`w-4 h-4 rounded-full border flex items-center justify-center flex-shrink-0 transition-all ${
                             isSelected
-                              ? 'bg-red-600 border-red-500'
+                              ? 'bg-[#1D9980] border-[#28b89b]'
                               : 'border-white/[0.15]'
                           }`}
                         >
@@ -286,7 +312,7 @@ export default function AdminPlanForm() {
           {/* ── Columna lateral ── */}
           <div className="space-y-4">
             {/* Imagen principal */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-3">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-3">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Imagen principal
               </p>
@@ -317,7 +343,7 @@ export default function AdminPlanForm() {
             </div>
 
             {/* Resumen */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-3">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-3">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Resumen
               </p>
@@ -374,7 +400,7 @@ export default function AdminPlanForm() {
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-medium text-sm py-3 rounded-xl transition-all shadow-lg shadow-red-900/20"
+              className="w-full flex items-center justify-center gap-2 bg-[#1D9980] hover:bg-[#28b89b] disabled:opacity-50 text-white font-medium text-sm py-3 rounded-xl transition-all shadow-lg shadow-[#1D9980]/25"
             >
               {mutation.isPending && (
                 <Loader2 className="w-4 h-4 animate-spin" />

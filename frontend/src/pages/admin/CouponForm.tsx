@@ -14,9 +14,11 @@ import {
   BookOpen,
   Check,
   X,
+  Layers,
 } from 'lucide-react';
 import api from '../../lib/axios';
 import toast from 'react-hot-toast';
+import { MOCK_PRODUCTS } from '../../lib/mockData';
 
 const schema = z.object({
   code: z
@@ -26,10 +28,14 @@ const schema = z.object({
   description: z.string().optional(),
   discount_type: z.enum(['percentage', 'fixed']),
   discount_value: z.coerce.number().positive('El valor debe ser mayor a 0'),
-  applies_to: z.enum(['products', 'plans', 'all']),
+  applies_to: z.enum(['products', 'plans', 'categories', 'all']),
   start_date: z.string().min(1, 'La fecha de inicio es requerida'),
   end_date: z.string().min(1, 'La fecha de fin es requerida'),
-  max_uses: z.coerce.number().int().positive().optional().nullable(),
+  // El campo vacío llega como '' y se convertiría en 0: vacío = sin límite
+  max_uses: z.preprocess(
+    (v) => (v === '' || v == null ? null : v),
+    z.coerce.number().int().positive('Debe ser mayor a 0').nullable(),
+  ),
   min_purchase: z.coerce.number().min(0).optional(),
 });
 
@@ -40,7 +46,15 @@ interface Product {
   name: string;
   price: number;
   image?: string;
+  category?: string;
 }
+
+const COUPON_CATEGORIES = [
+  { id: 'scripts', label: 'Scripts' },
+  { id: 'motorcycles', label: 'Motos' },
+  { id: 'cars', label: 'Carros' },
+  { id: 'models', label: 'Modelos' },
+];
 
 interface Plan {
   id: number;
@@ -54,9 +68,10 @@ interface Coupon {
   description?: string;
   discount_type: 'percentage' | 'fixed';
   discount_value: number;
-  applies_to: 'products' | 'plans' | 'all';
+  applies_to: 'products' | 'plans' | 'categories' | 'all';
   product_ids?: number[];
   plan_ids?: number[];
+  categories?: string[];
   start_date: string;
   end_date: string;
   max_uses?: number;
@@ -127,14 +142,14 @@ function ItemSelector<T extends { id: number; name: string }>({
             onClick={() => onToggle(item.id)}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all ${
               isSelected
-                ? 'bg-red-600/10 border-red-500/30 text-white'
+                ? 'bg-[#1D9980]/12 border-[#1D9980]/35 text-white'
                 : 'bg-white/[0.02] border-white/[0.06] text-white/60 hover:bg-white/[0.04]'
             }`}
           >
             <div
               className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${
                 isSelected
-                  ? 'bg-red-600 border-red-500'
+                  ? 'bg-[#1D9980] border-[#28b89b]'
                   : 'bg-white/[0.03] border-white/[0.10]'
               }`}
             >
@@ -159,6 +174,7 @@ export default function AdminCouponForm() {
 
   const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
   const [selectedPlanIds, setSelectedPlanIds] = useState<number[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
 
   // Fetch coupon data if editing
   const { data: coupon, isLoading: loadingCoupon } = useQuery<Coupon>({
@@ -171,12 +187,39 @@ export default function AdminCouponForm() {
   const { data: productsData } = useQuery<{ data: Product[] }>({
     queryKey: ['admin-products-list'],
     queryFn: () =>
-      api.get('/admin/products', { params: { limit: 100 } }).then((r) => r.data.data),
+      api
+        .get('/admin/products', { params: { limit: 100 } })
+        .then((r) => r.data.data)
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          return {
+            data: MOCK_PRODUCTS.filter((p) => !p._isPlan).map((p) => ({
+              id: p.id,
+              name: p.name,
+              price: p.price,
+              image: p.image,
+              category: p.category,
+            })),
+          };
+        }),
   });
 
   const { data: plans } = useQuery<Plan[]>({
     queryKey: ['admin-plans-list'],
-    queryFn: () => api.get('/admin/plans').then((r) => r.data.data),
+    queryFn: () =>
+      api
+        .get('/admin/plans')
+        .then((r) => r.data.data)
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          return [
+            {
+              id: 7,
+              name: 'Plan VIP Mensual',
+              price: 39.99,
+            },
+          ];
+        }),
   });
 
   const products = productsData?.data ?? [];
@@ -218,6 +261,7 @@ export default function AdminCouponForm() {
       });
       setSelectedProductIds(coupon.product_ids ?? []);
       setSelectedPlanIds(coupon.plan_ids ?? []);
+      setSelectedCategories(coupon.categories ?? []);
     }
   }, [coupon, reset]);
 
@@ -239,18 +283,24 @@ export default function AdminCouponForm() {
   });
 
   const onSubmit = (data: FormData) => {
+    if (data.applies_to === 'categories' && selectedCategories.length === 0) {
+      toast.error('Selecciona al menos una categoría');
+      return;
+    }
     const body: any = {
       ...data,
       code: data.code.toUpperCase(),
-      max_uses: data.max_uses || undefined,
+      max_uses: data.max_uses || null,
       min_purchase: data.min_purchase || 0,
     };
 
-    // Add product/plan IDs based on applies_to
+    // Add product/plan/category IDs based on applies_to
     if (data.applies_to === 'products' && selectedProductIds.length > 0) {
       body.product_ids = selectedProductIds;
     } else if (data.applies_to === 'plans' && selectedPlanIds.length > 0) {
       body.plan_ids = selectedPlanIds;
+    } else if (data.applies_to === 'categories' && selectedCategories.length > 0) {
+      body.categories = selectedCategories;
     }
 
     mutation.mutate(body);
@@ -265,6 +315,12 @@ export default function AdminCouponForm() {
   const togglePlan = (id: number) => {
     setSelectedPlanIds((prev) =>
       prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
+    );
+  };
+
+  const toggleCategory = (catId: string) => {
+    setSelectedCategories((prev) =>
+      prev.includes(catId) ? prev.filter((c) => c !== catId) : [...prev, catId]
     );
   };
 
@@ -303,7 +359,7 @@ export default function AdminCouponForm() {
           {/* ── Columna principal ── */}
           <div className="lg:col-span-2 space-y-4">
             {/* Info general */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-4">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Información general
               </p>
@@ -343,7 +399,7 @@ export default function AdminCouponForm() {
                           onClick={() => field.onChange('percentage')}
                           className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border transition-all ${
                             field.value === 'percentage'
-                              ? 'bg-red-600/20 border-red-500/30 text-white'
+                              ? 'bg-[#1D9980]/15 border-[#1D9980]/40 text-white'
                               : 'bg-white/[0.03] border-white/[0.07] text-white/40 hover:bg-white/[0.05]'
                           }`}
                         >
@@ -355,7 +411,7 @@ export default function AdminCouponForm() {
                           onClick={() => field.onChange('fixed')}
                           className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border transition-all ${
                             field.value === 'fixed'
-                              ? 'bg-red-600/20 border-red-500/30 text-white'
+                              ? 'bg-[#1D9980]/15 border-[#1D9980]/40 text-white'
                               : 'bg-white/[0.03] border-white/[0.07] text-white/40 hover:bg-white/[0.05]'
                           }`}
                         >
@@ -385,7 +441,7 @@ export default function AdminCouponForm() {
             </div>
 
             {/* Fechas */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-4">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Período de validez
               </p>
@@ -416,7 +472,7 @@ export default function AdminCouponForm() {
             </div>
 
             {/* Restricciones */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-4">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Restricciones
               </p>
@@ -457,7 +513,7 @@ export default function AdminCouponForm() {
           {/* ── Columna lateral ── */}
           <div className="space-y-4">
             {/* Aplica a */}
-            <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+            <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 space-y-4">
               <p className="text-white/40 text-xs uppercase tracking-wider">
                 Aplica a
               </p>
@@ -471,6 +527,7 @@ export default function AdminCouponForm() {
                       { value: 'all', label: 'Todo', icon: Tag },
                       { value: 'products', label: 'Solo productos', icon: Package },
                       { value: 'plans', label: 'Solo planes', icon: BookOpen },
+                      { value: 'categories', label: 'Por categoría', icon: Layers },
                     ].map((option) => (
                       <button
                         key={option.value}
@@ -478,7 +535,7 @@ export default function AdminCouponForm() {
                         onClick={() => field.onChange(option.value)}
                         className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border transition-all ${
                           field.value === option.value
-                            ? 'bg-red-600/20 border-red-500/30 text-white'
+                            ? 'bg-[#1D9980]/15 border-[#1D9980]/40 text-white'
                             : 'bg-white/[0.02] border-white/[0.06] text-white/50 hover:bg-white/[0.04]'
                         }`}
                       >
@@ -552,6 +609,63 @@ export default function AdminCouponForm() {
                 </div>
               )}
 
+              {/* Selector de categorías */}
+              {appliesTo === 'categories' && (
+                <div className="mt-4 pt-4 border-t border-white/[0.06]">
+                  <p className="text-white/40 text-xs mb-3">
+                    Selecciona las categorías
+                  </p>
+                  <div className="space-y-1.5">
+                    {COUPON_CATEGORIES.map((cat) => {
+                      const selected = selectedCategories.includes(cat.id);
+                      const count = products.filter((p) => p.category === cat.id).length;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => toggleCategory(cat.id)}
+                          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border text-left transition-all ${
+                            selected
+                              ? 'bg-[#1D9980]/15 border-[#1D9980]/40 text-white'
+                              : 'bg-white/[0.02] border-white/[0.06] text-white/60 hover:bg-white/[0.04]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Layers className="w-3.5 h-3.5 shrink-0 text-[#1D9980]" />
+                            <span className="text-xs font-medium truncate">{cat.label}</span>
+                            <span className="text-[10px] text-white/30">({count})</span>
+                          </div>
+                          <div
+                            className={`w-4 h-4 rounded flex items-center justify-center shrink-0 transition-all ${
+                              selected
+                                ? 'bg-[#1D9980] text-white'
+                                : 'bg-white/[0.06] border border-white/[0.1]'
+                            }`}
+                          >
+                            {selected && <Check className="w-2.5 h-2.5" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedCategories.length > 0 && (
+                    <div className="mt-3 flex items-center justify-between">
+                      <span className="text-white/30 text-xs">
+                        {selectedCategories.length} seleccionadas
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategories([])}
+                        className="text-xs text-white/40 hover:text-white/70 flex items-center gap-1"
+                      >
+                        <X className="w-3 h-3" />
+                        Limpiar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {appliesTo === 'all' && (
                 <p className="text-white/25 text-xs mt-2">
                   El cupón se aplicará a todos los productos y planes.
@@ -563,7 +677,7 @@ export default function AdminCouponForm() {
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-medium text-sm py-3 rounded-xl transition-all shadow-lg shadow-red-900/20"
+              className="w-full flex items-center justify-center gap-2 bg-[#1D9980] hover:bg-[#28b89b] disabled:opacity-50 text-white font-medium text-sm py-3 rounded-xl transition-all shadow-lg shadow-[#1D9980]/25"
             >
               {mutation.isPending && (
                 <Loader2 className="w-4 h-4 animate-spin" />

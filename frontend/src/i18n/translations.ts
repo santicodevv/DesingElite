@@ -1,13 +1,17 @@
-// Traducciones completas para ES, EN, PT
-export type Lang = 'ES' | 'EN' | 'PT';
+// Traducciones completas para ES, EN, PT, FR, DE, IT, RU
+export type Lang = 'ES' | 'EN' | 'PT' | 'FR' | 'DE' | 'IT' | 'RU';
 
 export const LANGUAGES: { code: Lang; flagUrl: string; label: string }[] = [
-  { code: 'ES', flagUrl: 'https://flagcdn.com/w20/es.png', label: 'Español' },
-  { code: 'EN', flagUrl: 'https://flagcdn.com/w20/us.png', label: 'English' },
-  { code: 'PT', flagUrl: 'https://flagcdn.com/w20/br.png', label: 'Português' },
+  { code: 'ES', flagUrl: 'https://flagcdn.com/w40/do.png', label: 'Español' },
+  { code: 'EN', flagUrl: 'https://flagcdn.com/w40/us.png', label: 'English' },
+  { code: 'PT', flagUrl: 'https://flagcdn.com/w40/br.png', label: 'Português' },
+  { code: 'FR', flagUrl: 'https://flagcdn.com/w40/fr.png', label: 'Français' },
+  { code: 'DE', flagUrl: 'https://flagcdn.com/w40/de.png', label: 'Deutsch' },
+  { code: 'IT', flagUrl: 'https://flagcdn.com/w40/it.png', label: 'Italiano' },
+  { code: 'RU', flagUrl: 'https://flagcdn.com/w40/ru.png', label: 'Русский' },
 ];
 
-export const translations = {
+const BASE_TRANSLATIONS = {
   ES: {
     // Navbar
     nav_home: 'Inicio',
@@ -163,6 +167,7 @@ export const translations = {
     hero_btn_services: 'View Services',
     hero_stat_clients: 'Clients',
     hero_stat_products: 'Products',
+    hero_subtitle: 'START THE ADVENTURE',
 
     // Shop
     shop_title: 'Our',
@@ -296,6 +301,7 @@ export const translations = {
     hero_btn_services: 'Ver Serviços',
     hero_stat_clients: 'Clientes',
     hero_stat_products: 'Produtos',
+    hero_subtitle: 'COMEÇAR A AVENTURA',
 
     // Shop
     shop_title: 'Nossos',
@@ -415,4 +421,124 @@ export const translations = {
   },
 } as const;
 
-export type TranslationKey = keyof typeof translations.ES;
+export type TranslationKey = keyof typeof BASE_TRANSLATIONS.ES;
+type TranslationMap = {
+  [K in TranslationKey]: (typeof BASE_TRANSLATIONS.ES)[K] extends readonly unknown[]
+    ? readonly { readonly q: string; readonly a: string }[]
+    : string;
+};
+
+export const translations: Record<Lang, TranslationMap> = {
+  ES: BASE_TRANSLATIONS.ES,
+  EN: BASE_TRANSLATIONS.EN,
+  PT: BASE_TRANSLATIONS.PT,
+  FR: {
+    ...BASE_TRANSLATIONS.EN,
+    nav_home: 'Accueil',
+    nav_products: 'Produits',
+    nav_faq: 'FAQ',
+    nav_login: 'Connexion',
+    hero_btn_shop: 'Voir les produits',
+    hero_stat_clients: 'Clients',
+    hero_stat_products: 'Produits',
+    shop_title: 'Nos',
+    shop_title_highlight: 'Produits',
+    shop_clear_filters: 'Effacer',
+    shop_search_placeholder: 'Rechercher des produits...',
+    buyers_title_1: 'Top',
+    buyers_title_2: 'Acheteurs',
+    reviews_title_1: 'Ce que dit',
+    reviews_title_2: 'la communauté',
+    featured_title_1: 'Produits',
+    featured_title_2: 'Vedettes',
+    cat_all: 'Tous',
+    cat_motorcycles: 'Motos',
+    cat_cars: 'Voitures',
+    cat_models: 'Modèles',
+    cat_plans: 'Plans',
+    home_free: 'Gratuit',
+    home_view: 'Voir le produit',
+  },
+  DE: {
+    ...BASE_TRANSLATIONS.EN,
+    nav_home: 'Startseite',
+    nav_products: 'Produkte',
+    nav_faq: 'FAQ',
+    nav_login: 'Anmelden',
+    hero_btn_shop: 'Produkte ansehen',
+    hero_stat_clients: 'Kunden',
+    hero_stat_products: 'Produkte',
+    shop_title: 'Unsere',
+    shop_title_highlight: 'Produkte',
+    shop_clear_filters: 'Zurücksetzen',
+    shop_search_placeholder: 'Produkte suchen...',
+    buyers_title_1: 'Top',
+    buyers_title_2: 'Käufer',
+    reviews_title_1: 'Was die',
+    reviews_title_2: 'Community sagt',
+    featured_title_1: 'Ausgewählte',
+    featured_title_2: 'Produkte',
+    cat_all: 'Alle',
+    cat_motorcycles: 'Motorräder',
+    cat_cars: 'Autos',
+    cat_models: 'Modelle',
+    cat_plans: 'Pläne',
+    home_free: 'Kostenlos',
+    home_view: 'Produkt ansehen',
+  },
+  IT: {
+    ...BASE_TRANSLATIONS.EN,
+    nav_home: 'Home',
+    nav_products: 'Prodotti',
+    nav_faq: 'FAQ',
+    nav_login: 'Accedi',
+    hero_btn_shop: 'Vedi prodotti',
+    hero_stat_clients: 'Clienti',
+    hero_stat_products: 'Prodotti',
+    shop_title: 'I Nostri',
+    shop_title_highlight: 'Prodotti',
+    shop_clear_filters: 'Pulisci',
+    shop_search_placeholder: 'Cerca prodotti...',
+    buyers_title_1: 'Top',
+    buyers_title_2: 'Acquirenti',
+    reviews_title_1: 'Cosa dice',
+    reviews_title_2: 'la community',
+    featured_title_1: 'Prodotti',
+    featured_title_2: 'in Evidenza',
+    cat_all: 'Tutti',
+    cat_motorcycles: 'Moto',
+    cat_cars: 'Auto',
+    cat_models: 'Modelli',
+    cat_plans: 'Piani',
+    home_free: 'Gratis',
+    home_view: 'Vedi prodotto',
+  },
+  RU: {
+    ...BASE_TRANSLATIONS.EN,
+    nav_home: 'Главная',
+    nav_products: 'Товары',
+    nav_faq: 'FAQ',
+    nav_login: 'Войти',
+    hero_btn_shop: 'Смотреть товары',
+    hero_stat_clients: 'Клиенты',
+    hero_stat_products: 'Товары',
+    shop_title: 'Наши',
+    shop_title_highlight: 'Товары',
+    shop_clear_filters: 'Сбросить',
+    shop_search_placeholder: 'Поиск товаров...',
+    buyers_title_1: 'Топ',
+    buyers_title_2: 'Покупателей',
+    reviews_title_1: 'Отзывы',
+    reviews_title_2: 'сообщества',
+    featured_title_1: 'Популярные',
+    featured_title_2: 'Товары',
+    cat_all: 'Все',
+    cat_scripts: 'Скрипты',
+    cat_motorcycles: 'Мотоциклы',
+    cat_cars: 'Авто',
+    cat_models: 'Модели',
+    cat_plans: 'Тарифы',
+    home_free: 'Бесплатно',
+    home_view: 'Подробнее',
+  },
+};

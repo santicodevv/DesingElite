@@ -83,7 +83,23 @@ export default function AdminPlans() {
 
   const { data, isLoading } = useQuery<Plan[]>({
     queryKey: ['admin-plans'],
-    queryFn: () => api.get('/admin/plans').then((r) => r.data.data),
+    queryFn: () =>
+      api.get('/admin/plans').then((r) => r.data.data).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        return [
+          {
+            id: 7,
+            name: 'Plan VIP Mensual',
+            description: 'Acceso completo a scripts exclusivos y soporte prioritario.',
+            price: 39.99,
+            duration_days: 30,
+            image: '/logo.png',
+            visible: true,
+            created_at: '2026-12-20T00:00:00Z',
+            products: [{ id: 1, name: 'Sistema de Inventario Elite' }, { id: 2, name: 'HUD Minimalista Pro' }],
+          },
+        ];
+      }),
   });
 
   const deletePlan = useMutation({
@@ -110,7 +126,7 @@ export default function AdminPlans() {
         </div>
         <button
           onClick={() => navigate('/admin/plans/new')}
-          className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-red-900/20"
+          className="flex items-center gap-2 bg-[#1D9980] hover:bg-[#28b89b] text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-[#1D9980]/25"
         >
           <Plus className="w-4 h-4" />
           Nuevo Plan
@@ -118,7 +134,7 @@ export default function AdminPlans() {
       </div>
 
       {/* Tabla */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl overflow-hidden">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl overflow-hidden">
         {/* Header tabla */}
         <div className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-5 py-3 border-b border-white/[0.05]">
           <span className="text-white/25 text-xs uppercase tracking-wider">

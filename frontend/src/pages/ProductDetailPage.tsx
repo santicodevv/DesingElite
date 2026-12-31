@@ -3,10 +3,14 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
+import InteractiveBackground from '../components/InteractiveBackground';
 import Navbar from '../components/Navbar';
+import SiteFooter from '../components/SiteFooter';
 import { CartManager } from '../lib/cart';
+import { playErrorSound, playSuccessSound } from '../lib/sounds';
 import { categoryLabel } from '../lib/categories';
 import { useLang } from '../i18n/useLang';
+import { MOCK_PRODUCTS } from '../lib/mockData';
 import {
   Package,
   ShoppingCart,
@@ -21,6 +25,9 @@ import {
   X,
   ZoomIn,
   Sparkles,
+  ShieldCheck,
+  Zap,
+  Headset,
 } from 'lucide-react';
 
 // Brand icons (Lucide doesn't have these)
@@ -123,7 +130,13 @@ export default function ProductDetailPage() {
         setLoading(false);
       })
       .catch(() => {
-        setError('Producto no encontrado');
+        const mock = import.meta.env.DEV ? MOCK_PRODUCTS.find((p) => p.id === Number(id)) : undefined;
+        if (mock) {
+          setProduct(mock);
+          setSelectedImage(mock.image || '');
+        } else {
+          setError('Producto no encontrado');
+        }
         setLoading(false);
       });
   }, [id]);
@@ -133,6 +146,7 @@ export default function ProductDetailPage() {
 
     if (Number(product.price) === 0) {
       if (!isLogged) {
+        playErrorSound();
         toast.error('Debes iniciar sesión para obtener este producto gratis');
         return;
       }
@@ -141,9 +155,11 @@ export default function ProductDetailPage() {
           headers: { Authorization: `Bearer ${token}` }
         })
         .then(() => {
+          playSuccessSound();
           toast.success(`¡${product.name} ha sido agregado a tu cuenta!`);
         })
         .catch((err) => {
+          playErrorSound();
           toast.error(err.response?.data?.message || 'Error al obtener el producto');
         });
       return;
@@ -157,10 +173,12 @@ export default function ProductDetailPage() {
       image: product.image,
     });
     if (result === 'duplicate') {
+      playErrorSound();
       toast.error(`${product.name} ${t.cart_already}`);
       return;
     }
     setAddedToCart(true);
+    playSuccessSound();
     toast.success(`${product.name} agregado al carrito`);
     setTimeout(() => setAddedToCart(false), 2000);
   };
@@ -210,7 +228,7 @@ export default function ProductDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-[#00ea00]/30 border-t-[#00ea00] rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-[#1D9980]/30 border-t-[#1D9980] rounded-full animate-spin" />
       </div>
     );
   }
@@ -222,7 +240,7 @@ export default function ProductDetailPage() {
         <p className="text-gray-400 text-lg">{error || 'Producto no encontrado'}</p>
         <Link
           to="/shop"
-          className="px-6 py-3 bg-[#00ea00] hover:bg-[#00cc00] rounded-xl text-[#0b0c10] font-semibold transition-colors flex items-center gap-2"
+          className="px-6 py-3 bg-[#1D9980] hover:bg-[#00cc00] rounded-xl text-[#0b0c10] font-semibold transition-colors flex items-center gap-2"
         >
           <ArrowLeft size={16} /> Volver a la Tienda
         </Link>
@@ -231,265 +249,311 @@ export default function ProductDetailPage() {
   }
 
   const videoEmbedUrl = extractYoutubeEmbedUrl(product.video_url);
+  const hasImage = Boolean(selectedImage || product.image);
+  const price = Number(product.price || 0);
+  const isFree = price === 0;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-white font-sans antialiased relative overflow-x-clip">
-      {/* Background */}
-      <div className="fixed inset-0 bg-[url('https://i.imgur.com/z4iuzOO.png')] bg-cover bg-center blur-[6px] scale-105 z-0" />
-      <div className="fixed inset-0 bg-[rgba(5,5,10,0.75)] z-0" />
-
-      {/* ═══ HEADER ═══ */}
+    <div className="min-h-screen bg-[#070b0a] text-white font-sans antialiased relative overflow-x-clip">
+      <InteractiveBackground />
       <Navbar />
 
-      {/* Main product layout */}
-      <div className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16 grid lg:grid-cols-[1fr_480px] gap-12 items-start">
-        {/* LEFT: media */}
-        <div className="flex flex-col gap-4">
-          {/* Media frame */}
-          <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-gradient-to-br from-[#0d0d14] to-[#1a0a0a] border border-white/5 shadow-2xl group">
-            {activeMedia === 'image' ? (
-              <>
-                <img
-                  src={
-                    selectedImage ||
-                    product.image ||
-                    'https://via.placeholder.com/800x450?text=Sin+Imagen'
-                  }
-                  alt={product.name}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                {/* Zoom overlay */}
-                <button
-                  onClick={() => openLightbox(allImages.indexOf(selectedImage || product.image) >= 0 ? allImages.indexOf(selectedImage || product.image) : 0)}
-                  className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/40 transition-all duration-300 cursor-zoom-in opacity-0 group-hover:opacity-100"
-                >
-                  <div className="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white transform scale-75 group-hover:scale-100 transition-all duration-300">
-                    <ZoomIn size={24} />
-                  </div>
-                </button>
-                {/* Play button overlay - only show if video exists */}
-                {videoEmbedUrl && (
-                  <button
-                    onClick={() => setActiveMedia('video')}
-                    className="absolute bottom-4 right-4 flex items-center gap-2 px-4 py-2 bg-red-600/90 hover:bg-red-500 border border-red-500/50 rounded-lg text-white text-sm font-semibold backdrop-blur-sm transition-all duration-300 hover:scale-105 shadow-lg"
-                  >
-                    <Play size={16} className="ml-0.5" /> {t.prod_watch_video}
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                <iframe
-                  src={videoEmbedUrl + '?autoplay=1'}
-                  title={product.name}
-                  frameBorder="0"
-                  allowFullScreen
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  className="w-full h-full"
-                />
-                {/* Back to images button */}
-                <button
-                  onClick={() => setActiveMedia('image')}
-                  className="absolute bottom-4 right-4 flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg text-white text-sm font-semibold backdrop-blur-sm transition-all duration-300 hover:scale-105"
-                >
-                  <Images size={16} /> {t.prod_view_images}
-                </button>
-              </>
-            )}
+      <main className="relative z-10 max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
+        {/* Breadcrumb */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
+          <button
+            type="button"
+            onClick={() => navigate('/shop')}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#1D9980]/35 bg-[#0d1613]/90 text-xs font-bold uppercase tracking-wider text-[#28b89b] hover:bg-[#1D9980] hover:text-white transition-all cursor-pointer"
+          >
+            <ArrowLeft size={14} /> {t.prod_back_to_shop}
+          </button>
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#8ca098]">
+            <Link to="/shop" className="hover:text-[#1D9980] transition-colors">Tienda</Link>
+            <span>/</span>
+            <span className="text-[#1D9980]">{categoryLabel(product.category, t)}</span>
+            <span>/</span>
+            <span className="text-white/80 truncate max-w-[200px]">{product.name}</span>
           </div>
-
-          {/* Image gallery */}
-          {allImages.length > 0 && (
-            <div className="mt-1">
-              <h4 className="text-sm font-semibold text-[#999] mb-3 flex items-center gap-2">
-                <Images size={16} className="text-[#00ea00]" /> {t.prod_gallery}
-                <span className="text-[#666] font-normal">({allImages.length} {allImages.length === 1 ? t.prod_image : t.prod_images})</span>
-              </h4>
-              <div className="flex gap-2 flex-wrap">
-                {allImages.map((img, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => openLightbox(idx)}
-                    className={`relative w-20 h-20 rounded-lg overflow-hidden border-2 transition-all duration-300 group/thumb cursor-zoom-in ${
-                      selectedImage === img || (!selectedImage && idx === 0)
-                        ? 'border-[#00ea00] ring-2 ring-[#00ea00]/30 scale-105'
-                        : 'border-white/10 hover:border-white/30 hover:scale-105'
-                    }`}
-                  >
-                    <img
-                      src={img}
-                      alt={`${product.name} ${idx + 1}`}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover/thumb:scale-110"
-                    />
-                    {/* Zoom hint on hover */}
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover/thumb:opacity-100 transition-opacity duration-200 flex items-center justify-center">
-                      <ZoomIn size={16} className="text-white" />
-                    </div>
-                  </button>
-                ))}
-                {/* Video thumbnail if exists */}
-                {videoEmbedUrl && (
-                  <button
-                    onClick={() => openLightbox(allImages.length)}
-                    className={`relative w-20 h-20 rounded-lg overflow-hidden border-2 transition-all duration-300 group/thumb cursor-pointer ${
-                      activeMedia === 'video'
-                        ? 'border-[#00ea00] ring-2 ring-[#00ea00]/30 scale-105'
-                        : 'border-white/10 hover:border-white/30 hover:scale-105'
-                    }`}
-                  >
-                    <div className="w-full h-full bg-gradient-to-br from-[#00ea00]/20 to-[#00ea00]/10 flex items-center justify-center transition-all duration-300 group-hover/thumb:from-[#00ea00]/30">
-                      <div className="w-8 h-8 rounded-full bg-[#00ea00]/80 flex items-center justify-center group-hover/thumb:scale-110 transition-transform duration-300">
-                        <Play size={14} className="ml-0.5 text-white" />
-                      </div>
-                    </div>
-                    <span className="absolute bottom-1 left-1 right-1 text-[10px] text-white font-semibold text-center">Video</span>
-                  </button>
-                )}
-              </div>
-              <p className="text-xs text-gray-500 mt-2">
-                {t.prod_zoom_hint}
-              </p>
-            </div>
-          )}
         </div>
 
-        {/* RIGHT: info */}
-        <div className="flex flex-col gap-5 lg:sticky lg:top-24">
-          {/* Tags */}
-          <div className="flex flex-wrap gap-2">
-            <span className="px-3 py-1.5 text-[0.7rem] font-bold tracking-wider uppercase rounded-full bg-[rgba(0,234,0,0.1)] border border-[rgba(0,234,0,0.3)] text-[#00ea00]">
-              {categoryLabel(product.category, t)}
-            </span>
-            <span className="px-3 py-1.5 text-[0.7rem] font-bold tracking-wider uppercase rounded-full bg-white/5 border border-white/20 text-gray-300">
-              {t.prod_instant_delivery}
-            </span>
-          </div>
-
-          {/* Title */}
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-            {product.name}
-          </h1>
-
-          {/* Price box */}
-          <div className="bg-[rgba(0,234,0,0.04)] border border-[rgba(0,234,0,0.15)] rounded-2xl p-6 backdrop-blur-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex flex-col gap-1">
-              <span className={`text-4xl sm:text-5xl font-black tracking-tighter leading-none ${Number(product.price || 0) === 0 ? 'text-[#00ea00]' : 'text-white'}`}>
-                {Number(product.price || 0) === 0 ? t.prod_free_access : `$${Number(product.price || 0).toFixed(2)}`}
+        {/* 2-Column Tactical Layout: Left = Sticky Purchase Dock, Right = Media + Description */}
+        <div className="grid lg:grid-cols-[440px_1fr] gap-8 items-start">
+          {/* LEFT: Sticky Purchase Dock */}
+          <aside className="lg:sticky lg:top-24 flex flex-col gap-5 p-6 sm:p-7 rounded-2xl border border-[#1D9980]/35 bg-gradient-to-b from-[#101a16]/95 to-[#080d0b]/98 shadow-[0_24px_60px_rgba(0,0,0,0.65),0_0_32px_rgba(29,153,128,0.12)] backdrop-blur-md">
+            {/* Tags */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 text-[0.68rem] font-bold tracking-widest uppercase rounded-full bg-[#1D9980]/15 border border-[#1D9980]/40 text-[#28b89b]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1D9980] shadow-[0_0_8px_#1D9980]" />
+                {categoryLabel(product.category, t)}
               </span>
+              <span className="px-3 py-1 text-[0.68rem] font-bold tracking-widest uppercase rounded-full bg-white/5 border border-white/15 text-gray-300">
+                {t.prod_instant_delivery}
+              </span>
+              <span className="ml-auto text-xs font-mono text-[#7c9088]">v1.0</span>
             </div>
-            <div className="flex flex-col gap-1 sm:text-right">
-              <span className="text-sm font-semibold text-white/75">
-                {Number(product.price || 0) === 0 ? t.prod_free_access : t.prod_lifetime}
-              </span>
-              {Number(product.price || 0) > 0 && (
-                <span className="text-xs text-gray-400">
-                  (+ ${(Number(product.price || 0) * 0.054 + 0.3).toFixed(2)}{' '}
-                  {t.prod_paypal_fee})
-                </span>
+
+            {/* Title & short summary */}
+            <div>
+              <h1 className="text-3xl font-extrabold italic tracking-tight text-white font-['Chakra_Petch',sans-serif]">
+                {product.name}
+              </h1>
+              {product.short_description && (
+                <p className="mt-2.5 text-sm text-[#9cb0a7] leading-relaxed">
+                  {product.short_description}
+                </p>
               )}
             </div>
-          </div>
 
-          {/* Buy button */}
-          <button
-            onClick={handleAddToCart}
-            disabled={addedToCart}
-            className={`relative flex items-center justify-center gap-3 py-4 px-6 rounded-xl text-[#0b0c10] font-bold transition-all duration-300 overflow-hidden group ${
-              addedToCart
-                ? 'bg-[#00cc00] cursor-default'
-                : 'bg-[#00ea00] hover:bg-[#00cc00] hover:-translate-y-0.5 hover:shadow-[0_8px_30px_rgba(0,234,0,0.4)]'
-            }`}
-          >
-            <span className="absolute inset-0 w-1/2 h-full bg-white/15 -skew-x-12 -left-full group-hover:left-[160%] transition-all duration-700" />
-            {Number(product.price || 0) === 0 ? (
-              addedToCart ? (
+            {/* Price box */}
+            <div
+              className="rounded-xl border border-[#1D9980]/30 bg-gradient-to-r from-[#1D9980]/12 via-[#1D9980]/5 to-transparent"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '16px',
+                padding: '18px 20px',
+                height: 'auto',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <span className="text-[0.65rem] uppercase tracking-widest text-[#28b89b] font-bold">
+                  {isFree ? t.prod_free_access : 'Precio'}
+                </span>
+                <span className={`text-4xl font-black tracking-tight leading-none font-['Oxanium',sans-serif] ${isFree ? 'text-[#28b89b]' : 'text-white'}`}>
+                  {isFree ? t.home_free : `$${price.toFixed(2)}`}
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', textAlign: 'right' }}>
+                <span className="text-xs font-semibold text-white/85">
+                  {isFree ? t.prod_free_access : t.prod_lifetime}
+                </span>
+                {!isFree && (
+                  <span className="text-[0.72rem] text-[#8ca098]">
+                    (+ ${(price * 0.054 + 0.3).toFixed(2)} {t.prod_paypal_fee})
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Primary CTA */}
+            <button
+              onClick={handleAddToCart}
+              disabled={addedToCart}
+              className={`relative flex items-center justify-center gap-2.5 py-4 px-6 rounded-xl font-bold uppercase tracking-wider text-sm transition-all duration-300 overflow-hidden group cursor-pointer ${
+                addedToCart
+                  ? 'bg-[#1D9980]/30 border border-[#1D9980] text-[#28b89b] cursor-default'
+                  : 'bg-[#1D9980] hover:bg-[#28b89b] text-white shadow-[0_8px_28px_rgba(29,153,128,0.38)] hover:-translate-y-0.5'
+              }`}
+            >
+              <span className="absolute inset-0 w-1/2 h-full bg-white/15 -skew-x-12 -left-full group-hover:left-[160%] transition-all duration-700" />
+              {isFree ? (
+                addedToCart ? (
+                  <>
+                    <Check size={18} />
+                    {t.prod_claimed_free}
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={18} />
+                    {t.prod_claim_free}
+                  </>
+                )
+              ) : addedToCart ? (
                 <>
                   <Check size={18} />
-                  {t.prod_claimed_free}
+                  {t.prod_added_to_cart}
                 </>
               ) : (
                 <>
-                  <Sparkles size={18} />
-                  {t.prod_claim_free}
+                  <ShoppingBag size={18} />
+                  {t.prod_add_to_cart}
                 </>
-              )
-            ) : addedToCart ? (
-              <>
-                <Check size={18} />
-                {t.prod_added_to_cart}
-              </>
-            ) : (
-              <>
-                <ShoppingBag size={18} />
-                {t.prod_add_to_cart}
-              </>
-            )}
-          </button>
+              )}
+            </button>
 
-          {/* View cart button */}
-          <Link
-            to="/cart"
-            className="flex items-center justify-center gap-2 py-3.5 px-6 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl text-sm font-semibold text-gray-400 hover:text-white transition-all backdrop-blur-sm"
-          >
-            <ShoppingCart size={16} />
-            {t.prod_view_cart}
-          </Link>
-
-          {/* Back button */}
-          <button
-            onClick={() => navigate('/shop')}
-            className="flex items-center justify-center py-3.5 px-6 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[rgba(0,234,0,0.2)] rounded-xl text-sm font-semibold text-gray-400 hover:text-[#00ea00] transition-all backdrop-blur-sm"
-          >
-            <ArrowLeft size={16} className="mr-2" />
-            {t.prod_back_to_shop}
-          </button>
-        </div>
-      </div>
-
-       {/* ═══ FOOTER ═══ */}
-      <footer className="relative z-10 mt-10 border-t border-[rgba(255,255,255,0.06)] bg-[#0b0c10]">
-        <div className="max-w-[1200px] mx-auto px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-5">
-
-          {/* Left: Logo + tagline + copyright */}
-          <div className="flex flex-col gap-1.5 text-left">
-            <div className="flex items-center gap-3">
-              <img
-                src="/logo.png"
-                alt="Diseños Elite"
-                className="h-8 w-auto object-contain"
-              />
-              <span className="text-white font-bold text-base tracking-tight font-['Inter']">Diseños Elite</span>
+            {/* Secondary actions row */}
+            <div className="grid grid-cols-2 gap-3">
+              <Link
+                to="/cart"
+                className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-white/12 bg-white/5 hover:bg-[#1D9980]/15 hover:border-[#1D9980]/45 text-xs font-bold uppercase tracking-wider text-gray-200 hover:text-white transition-all no-underline"
+              >
+                <ShoppingCart size={15} className="text-[#1D9980]" />
+                {t.prod_view_cart}
+              </Link>
+              <a
+                href={import.meta.env.VITE_DISCORD_LINK || 'https://discord.gg/NQ79pWHJmP'}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-white/12 bg-white/5 hover:bg-[#5865F2]/20 hover:border-[#5865F2]/50 text-xs font-bold uppercase tracking-wider text-gray-200 hover:text-white transition-all no-underline"
+              >
+                <DiscordIcon size={15} className="text-[#7289da]" />
+                Soporte
+              </a>
             </div>
-            <p className="text-[#555] text-[0.8rem] leading-relaxed">
-              Scripts premium para llevar tu servidor MTA al siguiente nivel.
-            </p>
-            <span className="text-[#3a3a3a] text-[0.75rem] mt-0.5">
-              © 2025 <strong className="text-[#444]">Diseños Elite</strong> — {t.footer_rights}
-            </span>
-          </div>
 
-          {/* Right: Discord + YouTube only */}
-          <div className="flex items-center gap-3">
-            <a
-              href={import.meta.env.VITE_DISCORD_LINK || "https://discord.gg/NQ79pWHJmP"}
-              target="_blank"
-              rel="noreferrer"
-              className="w-10 h-10 rounded-xl bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.08)] flex items-center justify-center text-[#888] transition-all duration-300 hover:bg-[rgba(0,234,0,0.1)] hover:border-[rgba(0,234,0,0.4)] hover:text-[#00ea00] hover:shadow-[0_0_12px_rgba(0,234,0,0.2)] no-underline"
-            >
-              <DiscordIcon size={16} />
-            </a>
-            <a
-              href={import.meta.env.VITE_YOUTUBE_LINK || "https://youtube.com"}
-              target="_blank"
-              rel="noreferrer"
-              className="w-10 h-10 rounded-xl bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.08)] flex items-center justify-center text-[#888] transition-all duration-300 hover:bg-[rgba(0,234,0,0.1)] hover:border-[rgba(0,234,0,0.4)] hover:text-[#00ea00] hover:shadow-[0_0_12px_rgba(0,234,0,0.2)] no-underline"
-            >
-              <YoutubeIcon size={16} />
-            </a>
-          </div>
+            {/* Trust badges */}
+            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/8 text-center">
+              <div className="flex flex-col items-center gap-1.5 p-2 rounded-lg bg-white/[0.02]">
+                <Zap size={16} className="text-[#1D9980]" />
+                <span className="text-[0.68rem] font-semibold text-[#9cb0a7]">Entrega Instantánea</span>
+              </div>
+              <div className="flex flex-col items-center gap-1.5 p-2 rounded-lg bg-white/[0.02]">
+                <ShieldCheck size={16} className="text-[#1D9980]" />
+                <span className="text-[0.68rem] font-semibold text-[#9cb0a7]">Pago Seguro</span>
+              </div>
+              <div className="flex flex-col items-center gap-1.5 p-2 rounded-lg bg-white/[0.02]">
+                <Headset size={16} className="text-[#1D9980]" />
+                <span className="text-[0.68rem] font-semibold text-[#9cb0a7]">Soporte 24/7</span>
+              </div>
+            </div>
+          </aside>
 
+          {/* RIGHT: Media Stage + Description */}
+          <div className="flex flex-col gap-6">
+            {/* Media frame */}
+            <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-[#1D9980]/30 bg-[radial-gradient(circle_at_50%_45%,rgba(29,153,128,0.2),#080e0c_72%)] shadow-[0_24px_60px_rgba(0,0,0,0.6)] group">
+              {activeMedia === 'image' ? (
+                hasImage ? (
+                  <>
+                    <img
+                      src={selectedImage || product.image}
+                      alt={product.name}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <button
+                      onClick={() => openLightbox(allImages.indexOf(selectedImage || product.image) >= 0 ? allImages.indexOf(selectedImage || product.image) : 0)}
+                      className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/40 transition-all duration-300 cursor-zoom-in opacity-0 group-hover:opacity-100"
+                    >
+                      <div className="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white transform scale-75 group-hover:scale-100 transition-all duration-300">
+                        <ZoomIn size={24} />
+                      </div>
+                    </button>
+                  </>
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-8">
+                    <img
+                      src="/logo.png"
+                      alt={product.name}
+                      className="w-44 h-auto object-contain drop-shadow-[0_0_28px_rgba(29,153,128,0.5)]"
+                    />
+                    <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#28b89b]/80">
+                      Diseños Elite · Vista Previa
+                    </span>
+                  </div>
+                )
+              ) : (
+                <>
+                  <iframe
+                    src={videoEmbedUrl + '?autoplay=1'}
+                    title={product.name}
+                    frameBorder="0"
+                    allowFullScreen
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    className="w-full h-full"
+                  />
+                  <button
+                    onClick={() => setActiveMedia('image')}
+                    className="absolute bottom-4 right-4 flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg text-white text-sm font-semibold backdrop-blur-sm transition-all duration-300 hover:scale-105"
+                  >
+                    <Images size={16} /> {t.prod_view_images}
+                  </button>
+                </>
+              )}
+
+              {activeMedia === 'image' && videoEmbedUrl && (
+                <button
+                  onClick={() => setActiveMedia('video')}
+                  className="absolute bottom-4 right-4 flex items-center gap-2 px-4 py-2 bg-[#1D9980]/90 hover:bg-[#28b89b] border border-[#1D9980] rounded-lg text-white text-sm font-semibold backdrop-blur-sm transition-all duration-300 hover:scale-105 shadow-lg"
+                >
+                  <Play size={16} className="ml-0.5" /> {t.prod_watch_video}
+                </button>
+              )}
+            </div>
+
+            {/* Image gallery */}
+            {allImages.length > 0 && (
+              <div>
+                <h4 className="text-sm font-semibold text-[#9cb0a7] mb-3 flex items-center gap-2">
+                  <Images size={16} className="text-[#1D9980]" /> {t.prod_gallery}
+                  <span className="text-[#6b7f77] font-normal">({allImages.length} {allImages.length === 1 ? t.prod_image : t.prod_images})</span>
+                </h4>
+                <div className="flex gap-2.5 flex-wrap">
+                  {allImages.map((img, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => openLightbox(idx)}
+                      className={`relative w-20 h-20 rounded-xl overflow-hidden border-2 transition-all duration-300 group/thumb cursor-zoom-in ${
+                        selectedImage === img || (!selectedImage && idx === 0)
+                          ? 'border-[#1D9980] ring-2 ring-[#1D9980]/30 scale-105'
+                          : 'border-white/10 hover:border-white/30 hover:scale-105'
+                      }`}
+                    >
+                      <img
+                        src={img}
+                        alt={`${product.name} ${idx + 1}`}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover/thumb:scale-110"
+                      />
+                    </button>
+                  ))}
+                  {videoEmbedUrl && (
+                    <button
+                      onClick={() => openLightbox(allImages.length)}
+                      className={`relative w-20 h-20 rounded-xl overflow-hidden border-2 transition-all duration-300 group/thumb cursor-pointer ${
+                        activeMedia === 'video'
+                          ? 'border-[#1D9980] ring-2 ring-[#1D9980]/30 scale-105'
+                          : 'border-white/10 hover:border-white/30 hover:scale-105'
+                      }`}
+                    >
+                      <div className="w-full h-full bg-gradient-to-br from-[#1D9980]/20 to-[#1D9980]/10 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-[#1D9980]/80 flex items-center justify-center">
+                          <Play size={14} className="ml-0.5 text-white" />
+                        </div>
+                      </div>
+                      <span className="absolute bottom-1 left-1 right-1 text-[10px] text-white font-semibold text-center">Video</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Description & Features card */}
+            <section className="p-6 sm:p-7 rounded-2xl border border-white/10 bg-gradient-to-b from-[#101815]/90 to-[#080c0b]/95 shadow-xl">
+              <div className="flex items-center gap-2.5 mb-4">
+                <span className="w-2 h-2 rounded-sm bg-[#1D9980] shadow-[0_0_10px_#1D9980]" />
+                <h2 className="text-lg font-extrabold uppercase tracking-wider text-white font-['Oxanium',sans-serif]">
+                  {t.prod_description}
+                </h2>
+              </div>
+              <p className="text-sm sm:text-base text-[#b7c7c0] leading-relaxed whitespace-pre-line">
+                {product.description || product.short_description}
+              </p>
+
+              <div className="mt-6 pt-5 border-t border-white/8 grid sm:grid-cols-2 gap-3 text-sm text-[#cbd8d2]">
+                <div className="flex items-center gap-2.5">
+                  <Check size={16} className="text-[#1D9980] shrink-0" />
+                  <span>Optimización garantizada (0.01ms)</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Check size={16} className="text-[#1D9980] shrink-0" />
+                  <span>Actualizaciones gratuitas incluidas</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Check size={16} className="text-[#1D9980] shrink-0" />
+                  <span>Licencia vinculada y protegida</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Check size={16} className="text-[#1D9980] shrink-0" />
+                  <span>Soporte directo por Discord</span>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
-      </footer>
+      </main>
+
+      <SiteFooter />
 
       {/* Lightbox Modal */}
       {lightboxOpen && (
@@ -566,7 +630,7 @@ export default function ProductDetailPage() {
                   onClick={(e) => { e.stopPropagation(); setLightboxIndex(idx); }}
                   className={`w-14 h-14 rounded-lg overflow-hidden border-2 transition-all duration-300 ${
                     lightboxIndex === idx
-                      ? 'border-[#00ea00] ring-2 ring-[#00ea00]/50 scale-110'
+                      ? 'border-[#1D9980] ring-2 ring-[#1D9980]/50 scale-110'
                       : 'border-white/20 hover:border-white/50 opacity-60 hover:opacity-100'
                   }`}
                 >
@@ -615,11 +679,11 @@ export default function ProductDetailPage() {
             navigate('/cart');
           }
         }}
-        className="fixed bottom-8 right-8 z-50 bg-[#00ea00] text-[#0b0c10] w-[60px] h-[60px] rounded-full shadow-[0_10px_30px_rgba(0,234,0,0.4)] flex items-center justify-center cursor-pointer transition-all duration-300 hover:scale-110 hover:shadow-[0_15px_40px_rgba(0,234,0,0.6)] border-none outline-none group"
+        className="fixed bottom-8 right-8 z-50 bg-[#1D9980] text-[#0b0c10] w-[60px] h-[60px] rounded-full shadow-[0_10px_30px_rgba(29,153,128,0.4)] flex items-center justify-center cursor-pointer transition-all duration-300 hover:scale-110 hover:shadow-[0_15px_40px_rgba(29,153,128,0.6)] border-none outline-none group"
       >
         <ShoppingCart size={24} className="relative z-10 transition-transform duration-300 group-hover:-rotate-12" />
         {cartCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-white text-[#0b0c10] text-[0.7rem] font-bold w-6 h-6 rounded-full flex items-center justify-center shadow-[0_4px_10px_rgba(0,0,0,0.3)] z-20 border-2 border-[#00ea00]">
+          <span className="absolute -top-1 -right-1 bg-white text-[#0b0c10] text-[0.7rem] font-bold w-6 h-6 rounded-full flex items-center justify-center shadow-[0_4px_10px_rgba(0,0,0,0.3)] z-20 border-2 border-[#1D9980]">
             {cartCount}
           </span>
         )}

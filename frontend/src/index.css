@@ -8,7 +8,7 @@
 }
 
 ::selection {
-  background: #00ea00;
+  background: #1D9980;
   color: white;
 }
 
@@ -16,7 +16,7 @@
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: #030a06; }
 ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: #00ea00; }
+::-webkit-scrollbar-thumb:hover { background: #1D9980; }
 
 /* ═══════════════════════════════════════════════
    Keyframe animations
@@ -68,7 +68,7 @@
    Text gradient utility
    ═══════════════════════════════════════════════ */
 .text-gradient {
-  background: linear-gradient(135deg, #00ff00, #33ff33, #00ea00);
+  background: linear-gradient(135deg, #1D9980, #28b89b, #1D9980);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -127,9 +127,9 @@
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   background: 
-    radial-gradient(circle at 50% 10%, rgba(0, 234, 0, 0.05) 0%, transparent 50%),
-    radial-gradient(circle at 80% 60%, rgba(0, 234, 0, 0.03) 0%, transparent 50%),
-    radial-gradient(circle at 20% 80%, rgba(0, 234, 0, 0.02) 0%, transparent 50%);
+    radial-gradient(circle at 50% 10%, rgba(29, 153, 128, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 80% 60%, rgba(29, 153, 128, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 20% 80%, rgba(29, 153, 128, 0.02) 0%, transparent 50%);
   pointer-events: none;
 }
 
@@ -230,43 +230,43 @@
 .card-premium {
     width: 230px;
     padding: 40px 20px;
-    border-color: #00ea00;
-    background: rgba(0, 234, 0, 0.02);
+    border-color: #1D9980;
+    background: rgba(29, 153, 128, 0.02);
     position: relative;
     transform: scale(1.05);
-    box-shadow: 0 0 30px rgba(0, 234, 0, 0.08);
+    box-shadow: 0 0 30px rgba(29, 153, 128, 0.08);
     z-index: 2;
 }
 
 .card-premium:hover {
     transform: scale(1.05) translateY(-5px);
-    border-color: #00ea00;
+    border-color: #1D9980;
 }
 
 .crown {
     position: absolute;
     top: -22px;
-    color: #00ea00;
-    filter: drop-shadow(0 0 10px rgba(0, 234, 0, 0.5));
+    color: #1D9980;
+    filter: drop-shadow(0 0 10px rgba(29, 153, 128, 0.5));
 }
 
 .rank-premium {
-    background: rgba(0, 234, 0, 0.15);
-    color: #00ea00;
+    background: rgba(29, 153, 128, 0.15);
+    color: #1D9980;
 }
 
 .avatar-premium {
     width: 95px;
     height: 95px;
-    border: 2px solid #00ea00;
-    box-shadow: 0 0 15px rgba(0, 234, 0, 0.2);
+    border: 2px solid #1D9980;
+    box-shadow: 0 0 15px rgba(29, 153, 128, 0.2);
 }
 
 /* --- SECCIÓN RESEÑAS --- */
 .reviews {
     padding: 80px 8%;
     border-top: 1px solid rgba(255, 255, 255, 0.05);
-    background: linear-gradient(to bottom, transparent, rgba(0, 234, 0, 0.02));
+    background: linear-gradient(to bottom, transparent, rgba(29, 153, 128, 0.02));
 }
 
 .reviews-header {
@@ -310,7 +310,7 @@
 
 .review-card:hover {
     background-color: rgba(255, 255, 255, 0.04);
-    border-color: rgba(0, 234, 0, 0.3);
+    border-color: rgba(29, 153, 128, 0.3);
     transform: translateY(-3px);
     box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
 }
@@ -350,7 +350,7 @@
 }
 
 .review-stars {
-    color: #00ea00;
+    color: #1D9980;
     font-size: 0.75rem;
     display: flex;
     gap: 2px;

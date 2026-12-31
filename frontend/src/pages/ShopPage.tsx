@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { LayoutGrid, Package, Search, X } from 'lucide-react';
+import { LayoutGrid, Package, Search, Store, X } from 'lucide-react';
 import { useLang } from '../i18n/useLang';
 import { CATEGORIES } from '../lib/categories';
 import api from '../lib/axios';
+import { MOCK_PRODUCTS } from '../lib/mockData';
 import InteractiveBackground from '../components/InteractiveBackground';
 import Navbar from '../components/Navbar';
 import ProductCard, { type StoreProduct } from '../components/ProductCard';
@@ -28,7 +29,12 @@ export default function ShopPage() {
       setStatus('ready');
     } catch (err) {
       console.error('Error fetching products:', err);
-      setStatus('error');
+      if (import.meta.env.DEV) {
+        setProducts(MOCK_PRODUCTS);
+        setStatus('ready');
+      } else {
+        setStatus('error');
+      }
     }
   }, []);
 
@@ -74,8 +80,13 @@ export default function ShopPage() {
       <Navbar />
 
       <main className="shop">
-        <div className="heading">
-          <h1>{t.shop_title} <em>{t.shop_title_highlight}</em></h1>
+        <div className="featured-head shop-head">
+          <Store className="featured-head-icon" size={30} strokeWidth={1.75} aria-hidden="true" />
+          <div className="featured-title-row">
+            <span className="hero-line hero-line-left" aria-hidden="true" />
+            <h1>{t.shop_title} <em>{t.shop_title_highlight}</em></h1>
+            <span className="hero-line hero-line-right" aria-hidden="true" />
+          </div>
           <p>{t.shop_subtitle}</p>
         </div>
 
@@ -171,7 +182,7 @@ export default function ShopPage() {
             {visible.length > 0 ? (
               <div className="products">
                 {visible.map((p) => (
-                  <ProductCard key={`${p._isPlan ? 'plan' : 'product'}-${p.id}`} product={p} detailed />
+                  <ProductCard key={`${p._isPlan ? 'plan' : 'product'}-${p.id}`} product={p} detailed shopStyle />
                 ))}
               </div>
             ) : (

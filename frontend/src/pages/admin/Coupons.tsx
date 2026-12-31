@@ -16,6 +16,7 @@ import {
   Calendar,
   Users,
   Package,
+  Layers,
   BookOpen,
 } from 'lucide-react';
 import api from '../../lib/axios';
@@ -27,7 +28,7 @@ interface Coupon {
   description?: string;
   discount_type: 'percentage' | 'fixed';
   discount_value: number;
-  applies_to: 'products' | 'plans' | 'all';
+  applies_to: 'products' | 'plans' | 'categories' | 'all';
   product_ids?: number[];
   plan_ids?: number[];
   start_date: string;
@@ -125,8 +126,8 @@ function UsagesDrawer({
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-md bg-[#0d0d14] border-l border-white/[0.06] h-full overflow-y-auto">
-        <div className="sticky top-0 bg-[#0d0d14] border-b border-white/[0.06] px-5 py-4 flex items-center justify-between z-10">
+      <div className="relative w-full max-w-md bg-[rgba(255,255,255,0.03)] backdrop-blur-md border-l border-white/[0.06] h-full overflow-y-auto">
+        <div className="sticky top-0 bg-[rgba(255,255,255,0.03)] backdrop-blur-md border-b border-white/[0.06] px-5 py-4 flex items-center justify-between z-10">
           <div>
             <h2 className="text-white font-semibold text-sm">
               Usos del cupón
@@ -246,11 +247,12 @@ function StatusBadge({ status }: { status: 'active' | 'inactive' }) {
 function AppliesToBadge({
   appliesTo,
 }: {
-  appliesTo: 'products' | 'plans' | 'all';
+  appliesTo: 'products' | 'plans' | 'categories' | 'all';
 }) {
   const config = {
     products: { label: 'Productos', icon: Package, color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
     plans: { label: 'Planes', icon: BookOpen, color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
+    categories: { label: 'Categorías', icon: Layers, color: 'text-[#28b89b] bg-[#1D9980]/10 border-[#1D9980]/25' },
     all: { label: 'Todo', icon: Tag, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
   };
   const { label, icon: Icon, color } = config[appliesTo];
@@ -276,7 +278,26 @@ export default function AdminCoupons() {
 
   const { data: coupons, isLoading } = useQuery<Coupon[]>({
     queryKey: ['admin-coupons'],
-    queryFn: () => api.get('/admin/coupons').then((r) => r.data.data),
+    queryFn: () =>
+      api.get('/admin/coupons').then((r) => r.data.data).catch((err) => {
+        if (!import.meta.env.DEV) throw err;
+        return [
+          {
+            id: 1,
+            code: 'ELITE20',
+            description: 'Descuento de bienvenida',
+            discount_type: 'percentage',
+            discount_value: 20,
+            applies_to: 'all',
+            min_purchase: 10,
+            max_uses: 100,
+            used_count: 14,
+            is_active: true,
+            starts_at: '2026-12-01T00:00:00Z',
+            expires_at: '2027-01-31T00:00:00Z',
+          },
+        ];
+      }),
   });
 
   const toggleStatus = useMutation({
@@ -351,7 +372,7 @@ export default function AdminCoupons() {
         </div>
         <button
           onClick={() => navigate('/admin/coupons/new')}
-          className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-red-900/20"
+          className="flex items-center gap-2 bg-[#1D9980] hover:bg-[#28b89b] text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-[#1D9980]/25"
         >
           <Plus className="w-4 h-4" />
           Nuevo Cupón
@@ -367,7 +388,7 @@ export default function AdminCoupons() {
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Buscar cupón..."
-              className="w-full bg-[#0d0d14] border border-white/[0.07] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white/80 placeholder-white/20 focus:outline-none focus:border-white/20 transition-all"
+              className="w-full bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.07] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white/80 placeholder-white/20 focus:outline-none focus:border-white/20 transition-all"
             />
           </div>
           <button
@@ -381,7 +402,7 @@ export default function AdminCoupons() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="bg-[#0d0d14] border border-white/[0.07] rounded-xl px-3 py-2.5 text-sm text-white/50 focus:outline-none focus:border-white/20 transition-all"
+          className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.07] rounded-xl px-3 py-2.5 text-sm text-white/50 focus:outline-none focus:border-white/20 transition-all"
         >
           <option value="">Todos</option>
           <option value="active">Activos</option>
@@ -390,7 +411,7 @@ export default function AdminCoupons() {
       </div>
 
       {/* Tabla */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl overflow-hidden">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl overflow-hidden">
         {/* Header tabla */}
         <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-4 px-5 py-3 border-b border-white/[0.05]">
           <span className="text-white/25 text-xs uppercase tracking-wider">

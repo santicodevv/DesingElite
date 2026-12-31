@@ -9,7 +9,7 @@ const STORAGE_KEY = 'desing_elite_lang';
 function readSavedLang(): Lang {
   try {
     const saved = localStorage.getItem(STORAGE_KEY) as Lang | null;
-    return saved && ['ES', 'EN', 'PT'].includes(saved) ? saved : 'ES';
+    return saved && LANGUAGES.some((l) => l.code === saved) ? saved : 'ES';
   } catch {
     return 'ES';
   }

@@ -112,7 +112,19 @@ export default function AdminProducts() {
             ...(visibleFilter !== '' && { visible: visibleFilter === 'true' }),
           },
         })
-        .then((r) => r.data.data), // 👈 .data.data
+        .then((r) => r.data.data)
+        .catch((err) => {
+          if (!import.meta.env.DEV) throw err;
+          return {
+            data: [
+              { id: 1, name: 'Sistema de Inventario Elite', short_description: 'Inventario drag & drop', price: 24.99, image: '/test-product.png', visible: true, created_at: '2026-12-28T00:00:00Z' },
+              { id: 2, name: 'HUD Minimalista Pro', short_description: 'HUD configurable', price: 0, image: '/test-product.png', visible: true, created_at: '2026-12-27T00:00:00Z' },
+              { id: 3, name: 'Ducati Panigale V4 Custom', short_description: 'Moto deportiva', price: 19.99, image: '/test-product.png', visible: true, created_at: '2026-12-26T00:00:00Z' },
+              { id: 4, name: 'Nissan GT-R R35 Widebody', short_description: 'Vehículo deportivo', price: 29.99, image: '/test-product.png', visible: true, created_at: '2026-12-25T00:00:00Z' },
+            ],
+            meta: { total: 4, page: 1, limit: 10, totalPages: 1 },
+          };
+        }),
   });
   console.log('products response:', data?.data);
   const toggleVisibility = useMutation({
@@ -160,7 +172,7 @@ export default function AdminProducts() {
         </div>
         <button
           onClick={() => navigate('/admin/products/new')}
-          className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-red-900/20"
+          className="flex items-center gap-2 bg-[#1D9980] hover:bg-[#28b89b] text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-all shadow-lg shadow-[#1D9980]/25"
         >
           <Plus className="w-4 h-4" />
           Nuevo Producto
@@ -176,7 +188,7 @@ export default function AdminProducts() {
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Buscar producto..."
-              className="w-full bg-[#0d0d14] border border-white/[0.07] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white/80 placeholder-white/20 focus:outline-none focus:border-white/20 transition-all"
+              className="w-full bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.07] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white/80 placeholder-white/20 focus:outline-none focus:border-white/20 transition-all"
             />
           </div>
           <button
@@ -193,7 +205,7 @@ export default function AdminProducts() {
             setVisibleFilter(e.target.value);
             setPage(1);
           }}
-          className="bg-[#0d0d14] border border-white/[0.07] rounded-xl px-3 py-2.5 text-sm text-white/50 focus:outline-none focus:border-white/20 transition-all"
+          className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.07] rounded-xl px-3 py-2.5 text-sm text-white/50 focus:outline-none focus:border-white/20 transition-all"
         >
           <option value="">Todos</option>
           <option value="true">Visibles</option>
@@ -202,7 +214,7 @@ export default function AdminProducts() {
       </div>
 
       {/* Tabla */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl overflow-hidden">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl overflow-hidden">
         {/* Header tabla */}
         <div className="grid grid-cols-[3rem_auto_1fr_auto_auto_auto] gap-4 px-5 py-3 border-b border-white/[0.05]">
           <span className="text-white/25 text-xs uppercase tracking-wider">
@@ -332,14 +344,14 @@ export default function AdminProducts() {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="p-2 rounded-xl bg-[#0d0d14] border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
+              className="p-2 rounded-xl bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="p-2 rounded-xl bg-[#0d0d14] border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
+              className="p-2 rounded-xl bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

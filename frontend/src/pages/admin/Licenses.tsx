@@ -231,7 +231,7 @@ function LicenseDrawer({
   });
 
   const inputClass =
-    'w-full bg-[#0d0d14] border border-white/[0.07] rounded-xl px-3 py-2 text-xs text-white/70 placeholder-white/20 focus:outline-none focus:border-white/20 transition-all font-mono';
+    'w-full bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.07] rounded-xl px-3 py-2 text-xs text-white/70 placeholder-white/20 focus:outline-none focus:border-white/20 transition-all font-mono';
 
   const statusColors: Record<string, string> = {
     active: 'text-emerald-400',
@@ -247,9 +247,9 @@ function LicenseDrawer({
         onClick={onClose}
       />
 
-      <div className="fixed right-0 top-0 h-full w-full max-w-md z-50 flex flex-col bg-[#0d0d14] border-l border-white/[0.07] shadow-2xl overflow-y-auto">
+      <div className="fixed right-0 top-0 h-full w-full max-w-md z-50 flex flex-col bg-[rgba(255,255,255,0.03)] backdrop-blur-md border-l border-white/[0.07] shadow-2xl overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06] sticky top-0 bg-[#0d0d14] z-10">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06] sticky top-0 bg-[rgba(255,255,255,0.03)] backdrop-blur-md z-10">
           <h2 className="text-white font-semibold text-sm">
             Detalle de licencia
           </h2>
@@ -407,7 +407,7 @@ function LicenseDrawer({
                 <select
                   value={selectedProductId}
                   onChange={(e) => setSelectedProductId(Number(e.target.value))}
-                  className="flex-1 bg-[#0d0d14] border border-white/[0.07] rounded-lg px-3 py-2 text-xs text-white/60 focus:outline-none focus:border-white/20 transition-all"
+                  className="flex-1 bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.07] rounded-lg px-3 py-2 text-xs text-white/60 focus:outline-none focus:border-white/20 transition-all"
                 >
                   <option value="">Seleccionar producto...</option>
                   {availableProducts.map((p) => (
@@ -600,7 +600,7 @@ export default function AdminLicenses() {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="bg-[#0d0d14] border border-white/[0.07] rounded-xl px-3 py-2.5 text-sm text-white/50 focus:outline-none focus:border-white/20 transition-all"
+          className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.07] rounded-xl px-3 py-2.5 text-sm text-white/50 focus:outline-none focus:border-white/20 transition-all"
         >
           <option value="">Todos los estados</option>
           <option value="active">Activas</option>
@@ -611,7 +611,7 @@ export default function AdminLicenses() {
       </div>
 
       {/* Tabla */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl overflow-hidden">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl overflow-hidden">
         <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-4 px-5 py-3 border-b border-white/[0.05]">
           <span className="text-white/25 text-xs uppercase tracking-wider">
             Licencia
@@ -709,14 +709,14 @@ export default function AdminLicenses() {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="p-2 rounded-xl bg-[#0d0d14] border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
+              className="p-2 rounded-xl bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="p-2 rounded-xl bg-[#0d0d14] border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
+              className="p-2 rounded-xl bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] text-white/40 hover:text-white/70 disabled:opacity-30 transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

@@ -76,16 +76,16 @@ function StatCard({
   accent?: boolean;
 }) {
   return (
-    <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5 flex items-start gap-4 hover:border-white/[0.10] transition-all duration-200">
+    <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5 flex items-start gap-4 hover:border-white/[0.10] transition-all duration-200">
       <div
         className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
           accent
-            ? 'bg-red-600/20 border border-red-500/25'
+            ? 'bg-[#1D9980]/20 border border-[#1D9980]/35 shadow-[0_0_14px_rgba(29,153,128,0.2)]'
             : 'bg-white/[0.04] border border-white/[0.07]'
         }`}
       >
         <Icon
-          className={`w-5 h-5 ${accent ? 'text-red-400' : 'text-white/40'}`}
+          className={`w-5 h-5 ${accent ? 'text-[#28b89b]' : 'text-white/40'}`}
         />
       </div>
       <div className="min-w-0">
@@ -104,11 +104,45 @@ function Skeleton({ className }: { className?: string }) {
   );
 }
 
+const MOCK_ADMIN_STATS: Stats = {
+  summary: {
+    total_revenue: 3840.5,
+    total_users: 1248,
+    active_products: 34,
+    purchases_today: { count: 6, revenue: 149.94 },
+    purchases_week: { count: 31, revenue: 785.2 },
+    purchases_month: { count: 118, revenue: 2940.0 },
+  },
+  sales_chart: [
+    { date: '2026-12-18', revenue: 180, count: 7 },
+    { date: '2026-12-20', revenue: 265, count: 10 },
+    { date: '2026-12-22', revenue: 210, count: 8 },
+    { date: '2026-12-24', revenue: 390, count: 15 },
+    { date: '2026-12-26', revenue: 310, count: 12 },
+    { date: '2026-12-28', revenue: 440, count: 17 },
+    { date: '2026-12-30', revenue: 520, count: 20 },
+  ],
+  recent_purchases: [
+    { id: 101, user: { username: 'AlexV_RP' }, product: { name: 'Sistema de Inventario Elite' }, amount: 24.99, created_at: '2026-12-30T04:00:00Z' },
+    { id: 102, user: { username: 'KiraMods' }, product: { name: 'Ducati Panigale V4 Custom' }, amount: 19.99, created_at: '2026-12-29T22:15:00Z' },
+    { id: 103, user: { username: 'SantiDev' }, product: { name: 'Nissan GT-R R35 Widebody' }, amount: 29.99, created_at: '2026-12-29T18:30:00Z' },
+  ],
+  recent_users: [
+    { id: 1, username: 'AlexV_RP', avatar: '/logo.png', created_at: '2026-12-30T03:10:00Z' },
+    { id: 2, username: 'KiraMods', avatar: '/logo.png', created_at: '2026-12-29T20:45:00Z' },
+    { id: 3, username: 'NeonDrift', avatar: '/logo.png', created_at: '2026-12-29T15:20:00Z' },
+  ],
+};
+
 // ── Main ───────────────────────────────────────────
 export default function AdminDashboard() {
   const { data, isLoading, isError } = useQuery<Stats>({
     queryKey: ['admin-stats'],
-    queryFn: () => api.get('/admin/stats').then((r) => r.data),
+    queryFn: () =>
+      api.get('/admin/stats').then((r) => r.data).catch((err) => {
+        if (import.meta.env.DEV) return MOCK_ADMIN_STATS;
+        throw err;
+      }),
     refetchInterval: 60_000,
   });
 
@@ -125,11 +159,11 @@ export default function AdminDashboard() {
     <div className="space-y-7">
       {/* Header */}
       <div>
-        <h1 className="text-xl font-bold text-white tracking-tight">
-          Dashboard
+        <h1 className="text-2xl font-extrabold italic text-white tracking-tight font-['Chakra_Petch',sans-serif]">
+          Dashboard <span className="text-[#1D9980]">General</span>
         </h1>
-        <p className="text-white/30 text-sm mt-1">
-          Resumen general de DisenosElite
+        <p className="text-white/40 text-sm mt-1">
+          Resumen general de Diseños Elite
         </p>
       </div>
 
@@ -183,7 +217,7 @@ export default function AdminDashboard() {
           ].map(({ icon: Icon, label, data: d }) => (
             <div
               key={label}
-              className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl px-5 py-4 flex items-center justify-between hover:border-white/[0.10] transition-all"
+              className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl px-5 py-4 flex items-center justify-between hover:border-white/[0.10] transition-all"
             >
               <div className="flex items-center gap-3">
                 <Icon className="w-4 h-4 text-white/25" />
@@ -201,7 +235,7 @@ export default function AdminDashboard() {
       )}
 
       {/* ── Chart ── */}
-      <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5">
+      <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-white font-semibold text-sm">
@@ -274,7 +308,7 @@ export default function AdminDashboard() {
       {!isLoading && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Compras recientes */}
-          <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5">
+          <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5">
             <h2 className="text-white font-semibold text-sm mb-4">
               Compras recientes
             </h2>
@@ -305,7 +339,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Usuarios recientes */}
-          <div className="bg-[#0d0d14] border border-white/[0.06] rounded-2xl p-5">
+          <div className="bg-[rgba(255,255,255,0.03)] backdrop-blur-md border border-white/[0.06] rounded-2xl p-5">
             <h2 className="text-white font-semibold text-sm mb-4">
               Usuarios recientes
             </h2>
